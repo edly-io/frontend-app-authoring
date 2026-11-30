@@ -177,7 +177,18 @@ const CertificatesTab: React.FC<CertificatesTabProps> = ({ programId, programNam
       : intl.formatMessage(messages.awardedMany, { count: awardedCount }));
   };
 
+  // A row's Award and Revoke buttons replace each other, so after the action focus
+  // goes to the row's new button instead of falling to the top of the page.
+  const getFocusedRowAction = () => (document.activeElement as HTMLElement | null)?.dataset.rowAction;
+  const focusRowAction = (rowKey: string | undefined) => {
+    if (!rowKey) { return; }
+    setTimeout(() => {
+      document.querySelector<HTMLElement>(`[data-row-action="${CSS.escape(rowKey)}"]`)?.focus();
+    });
+  };
+
   const handleAward = (usernames: string[], scope: AwardingScope) => {
+    const rowKey = getFocusedRowAction();
     setAwardingScope(scope);
     setStatusMessage('');
     awardCertificates.mutate(usernames, {
@@ -186,15 +197,20 @@ const CertificatesTab: React.FC<CertificatesTabProps> = ({ programId, programNam
         reportAwardResult(result, scope);
       },
       onError: () => showToast(intl.formatMessage(messages.awardError)),
-      onSettled: () => setAwardingScope(null),
+      onSettled: () => {
+        setAwardingScope(null);
+        focusRowAction(rowKey);
+      },
     });
   };
 
   const handleRevoke = (certificateNumber: string) => {
+    const rowKey = getFocusedRowAction();
     setStatusMessage('');
     revokeCertificate.mutate(certificateNumber, {
       onSuccess: () => setStatusMessage(intl.formatMessage(messages.revokedStatus)),
       onError: () => showToast(intl.formatMessage(messages.revokeError)),
+      onSettled: () => focusRowAction(rowKey),
     });
   };
 

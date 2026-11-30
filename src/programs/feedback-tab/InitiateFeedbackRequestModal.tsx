@@ -346,12 +346,13 @@ const FeedbackUserSelector: React.FC<FeedbackUserSelectorProps> = ({
       </Form.Text>
 
       <div className="feedback-user-picker">
-        <div className="feedback-user-role-tabs" role="tablist" aria-label={label}>
+        <div className="feedback-user-role-tabs" role="group" aria-label={label}>
           {roles.map((role) => (
             <button
               key={role}
               type="button"
               className={`feedback-user-role-tab ${activeRole === role ? 'active' : ''}`}
+              aria-pressed={activeRole === role}
               onClick={() => onActiveRoleChange(role)}
             >
               <span>{intl.formatMessage(messages[ROLE_MESSAGE_BY_ROLE[role]])}</span>

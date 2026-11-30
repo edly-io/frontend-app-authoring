@@ -44,6 +44,10 @@ const messages = defineMessages({
   auditLogTab: { id: 'programs.feedback.tab.audit-log', defaultMessage: 'Audit Log' },
   initiateButton: { id: 'programs.feedback.initiate.button', defaultMessage: 'Initiate Feedback Request' },
   emptyState: { id: 'programs.feedback.empty', defaultMessage: 'No feedback has been submitted for this program yet.' },
+  resultCount: {
+    id: 'programs.feedback.result-count',
+    defaultMessage: '{count, plural, one {# feedback request} other {# feedback requests}}',
+  },
   noResults: {
     id: 'programs.feedback.no-results',
     defaultMessage: 'No feedback requests match the selected filters.',
@@ -193,8 +197,14 @@ const FeedbackTab: React.FC<FeedbackTabProps> = ({ programId, isActive = true })
                 </Alert>
               )}
 
+              <div role="status" className="sr-only">
+                {!isLoading && !isError && feedbackRequests.length > 0
+                  ? intl.formatMessage(messages.resultCount, { count: feedbackRequests.length })
+                  : ''}
+              </div>
+
               {!isLoading && !isError && feedbackRequests.length === 0 ? (
-                <p className="text-muted mb-0">
+                <p className="text-muted mb-0" role="status">
                   {intl.formatMessage(hasActiveFilters ? messages.noResults : messages.emptyState)}
                 </p>
               ) : null}

@@ -14,6 +14,8 @@ interface SpinnerButtonProps {
   className?: string;
   /** Accessible name when the visible label alone is ambiguous (e.g. repeated per row). */
   ariaLabel?: string;
+  /** Identifies the row's award/revoke control so focus can return to it after the button swaps. */
+  rowActionKey?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ const SpinnerButton: React.FC<SpinnerButtonProps> = ({
   size,
   className,
   ariaLabel,
+  rowActionKey,
 }) => (
   <Button
     variant={variant}
@@ -38,6 +41,7 @@ const SpinnerButton: React.FC<SpinnerButtonProps> = ({
     onClick={onClick}
     disabled={disabled}
     aria-label={ariaLabel}
+    data-row-action={rowActionKey}
   >
     {isPending ? (
       <Spinner animation="border" size="sm" screenReaderText={label} />

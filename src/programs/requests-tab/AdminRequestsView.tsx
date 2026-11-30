@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Button, DataTable, Form, Spinner,
@@ -76,6 +76,23 @@ const AdminRequestsView = ({ programId, lockedType }: AdminRequestsViewProps) =>
   const [statusMessage, setStatusMessage] = useState('');
   const [noteTarget, setNoteTarget] = useState<NoteTarget | null>(null);
   const [bulkPastLeaves, setBulkPastLeaves] = useState<AdminRequest[] | null>(null);
+  const requestsHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  // A reviewed request loses its buttons (or leaves the filtered list), so focus moves on
+  // to the next request that can still be reviewed, or to the Requests heading.
+  const focusAfterReview = (request: AdminRequest) => {
+    const index = requests.findIndex((r) => r.id === request.id);
+    const reviewable = (r: AdminRequest) => r.id !== request.id
+      && (r.state === REQUEST_STATUS.PENDING || r.state === REQUEST_STATUS.WITHDRAWAL_PENDING);
+    const next = requests.slice(index + 1).find(reviewable) ?? requests.slice(0, index).reverse().find(reviewable);
+    setTimeout(() => {
+      const button = next
+        ? [...document.querySelectorAll<HTMLElement>(`[data-review-request="${next.id}"]`)]
+          .find((el) => el.offsetParent !== null)
+        : undefined;
+      (button ?? requestsHeadingRef.current)?.focus();
+    });
+  };
 
   const applyReview = async (request: AdminRequest, state: string, reviewerNote = '') => {
     setStatusMessage('');
@@ -85,6 +102,7 @@ const AdminRequestsView = ({ programId, lockedType }: AdminRequestsViewProps) =>
         name: request.submitter_name || request.submitter_email || '',
         status: REQUEST_STATUS_LABELS[state] ?? state,
       }));
+      focusAfterReview(request);
     } catch (err) {
       setActionError(extractApiError(err as Error, intl.formatMessage(messages.updateRequestError)));
     }
@@ -222,7 +240,9 @@ const AdminRequestsView = ({ programId, lockedType }: AdminRequestsViewProps) =>
       )}
 
       <div className="mb-5">
-        <h2 className="fbr-section-heading">{intl.formatMessage(messages.sectionRequests)}</h2>
+        <h2 ref={requestsHeadingRef} tabIndex={-1} className="fbr-section-heading">
+          {intl.formatMessage(messages.sectionRequests)}
+        </h2>
         <RequestFiltersRow filters={filters} onChange={setFilters} />
 
         {isLeaves && selection.pendingIds.length > 0 && (

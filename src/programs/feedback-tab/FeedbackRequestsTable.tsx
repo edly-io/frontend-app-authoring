@@ -3,11 +3,10 @@ import {
   Badge,
   DataTable,
   Icon,
-  IconButtonWithTooltip,
 } from '@openedx/paragon';
 import { RemoveRedEye as ViewIcon } from '@openedx/paragon/icons';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
-import { UserIdentity } from '@edly-io/frontend-component-fbr';
+import { DismissibleIconButtonWithTooltip, UserIdentity } from '@edly-io/frontend-component-fbr';
 import type {
   FeedbackRequest,
   FeedbackRequestStatus,
@@ -161,7 +160,7 @@ const ActionCell: React.FC<FeedbackRequestCellProps> = ({ row }) => {
   return (
     <div className="feedback-table-action">
       {request.status === 'Completed' ? (
-        <IconButtonWithTooltip
+        <DismissibleIconButtonWithTooltip
           tooltipContent={request.viewResponseLabel}
           src={ViewIcon}
           onClick={() => request.onViewResponse(request)}

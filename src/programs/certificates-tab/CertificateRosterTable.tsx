@@ -157,6 +157,7 @@ const CertificateRosterTable: React.FC<CertificateRosterTableProps> = ({
                           name: row.fullName,
                         })}
                         onClick={() => onRevoke(cert.certificateNumber)}
+                        rowActionKey={row.username}
                         isPending={isRowRevoking(cert.certificateNumber)}
                         disabled={isRevokeDisabled}
                       />
@@ -170,6 +171,7 @@ const CertificateRosterTable: React.FC<CertificateRosterTableProps> = ({
                           name: row.fullName,
                         })}
                         onClick={() => onAward(row.username)}
+                        rowActionKey={row.username}
                         isPending={isRowAwarding(row.username)}
                         disabled={isAwardDisabled}
                       />

@@ -14,6 +14,7 @@ import {
   SectionHeading,
   useConfig,
   useIsBelowLg,
+  withSortableHeaders,
 } from '@edly-io/frontend-component-fbr';
 import AttendanceSettingRow from './AttendanceSettingRow';
 import { exportProgramAttendance } from './data/api';
@@ -69,7 +70,7 @@ const CourseSummaryReport = ({ programId }: { programId: string }) => {
   const atRiskRows = useMemo(() => rows.filter((row) => row.is_at_risk), [rows]);
   const tableRows = filterMode === AT_RISK_FILTER ? atRiskRows : rows;
 
-  const columns = useMemo(() => [
+  const columns = useMemo(() => withSortableHeaders([
     { Header: intl.formatMessage(messages.learner), accessor: 'full_name', Cell: LearnerCell },
     { Header: intl.formatMessage(messages.columnSessions), accessor: 'total', ...CENTERED },
     { Header: intl.formatMessage(messages.columnPresent), accessor: 'present', ...CENTERED },
@@ -79,7 +80,7 @@ const CourseSummaryReport = ({ programId }: { programId: string }) => {
     {
       Header: intl.formatMessage(messages.columnRate), accessor: 'attendance_rate', Cell: RateCell, ...CENTERED,
     },
-  ], [intl]);
+  ]), [intl]);
 
   const filters = [
     { key: ALL_FILTER, label: messages.filterAll, count: rows.length },

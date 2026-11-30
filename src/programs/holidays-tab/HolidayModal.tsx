@@ -94,6 +94,8 @@ const HolidayModal: React.FC<HolidayModalProps> = ({ onClose, onSuccess, holiday
     >
       {error && <Alert variant="danger" className="mb-3">{error}</Alert>}
 
+      <p className="small text-muted mb-3">{intl.formatMessage(messages.modalRequiredNote)}</p>
+
       <Alert variant="info" className="mb-3">
         {intl.formatMessage(messages.modalGlobalNotice, {
           allPrograms: <strong>{intl.formatMessage(messages.modalAllPrograms)}</strong>,
@@ -101,8 +103,9 @@ const HolidayModal: React.FC<HolidayModalProps> = ({ onClose, onSuccess, holiday
       </Alert>
 
       <Form.Group className="mb-3">
-        <Form.Label>{intl.formatMessage(messages.modalName)}</Form.Label>
+        <Form.Label>{intl.formatMessage(messages.modalName)}<span aria-hidden="true"> *</span></Form.Label>
         <Form.Control
+          aria-required="true"
           value={form.name}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateField('name', e.target.value)}
           placeholder={intl.formatMessage(messages.modalNamePlaceholder)}
@@ -111,18 +114,20 @@ const HolidayModal: React.FC<HolidayModalProps> = ({ onClose, onSuccess, holiday
       </Form.Group>
 
       <Form.Group className="mb-3" controlId={START_DATE_ID}>
-        <Form.Label>{intl.formatMessage(messages.modalStartDate)}</Form.Label>
+        <Form.Label>{intl.formatMessage(messages.modalStartDate)}<span aria-hidden="true"> *</span></Form.Label>
         <DatepickerControl
           id={START_DATE_ID}
+          required
           value={form.start_date}
           onChange={(value) => updateField('start_date', value)}
         />
       </Form.Group>
 
       <Form.Group className="mb-3" controlId={END_DATE_ID}>
-        <Form.Label>{intl.formatMessage(messages.modalEndDate)}</Form.Label>
+        <Form.Label>{intl.formatMessage(messages.modalEndDate)}<span aria-hidden="true"> *</span></Form.Label>
         <DatepickerControl
           id={END_DATE_ID}
+          required
           value={form.end_date}
           onChange={(value) => updateField('end_date', value)}
           minDate={form.start_date}

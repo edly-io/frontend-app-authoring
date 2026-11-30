@@ -91,6 +91,8 @@ const LocationModal: React.FC<LocationModalProps> = ({
     >
       {error && <Alert variant="danger" className="mb-3">{error}</Alert>}
 
+      <p className="small text-muted mb-3">{intl.formatMessage(messages.modalRequiredNote)}</p>
+
       {cityName && (
         <div className="bg-light-300 rounded-sm small mb-3 p-2">
           <span className="text-muted">{intl.formatMessage(messages.modalCity)}</span>
@@ -99,7 +101,7 @@ const LocationModal: React.FC<LocationModalProps> = ({
       )}
 
       <Form.Group className="mb-3" controlId="location-name" isInvalid={!!nameError}>
-        <Form.Label>{intl.formatMessage(messages.modalName)}</Form.Label>
+        <Form.Label>{intl.formatMessage(messages.modalName)}<span aria-hidden="true"> *</span></Form.Label>
         <Form.Control
           ref={nameInputRef}
           value={form.name}

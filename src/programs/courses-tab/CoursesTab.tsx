@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Badge,
   Button,
@@ -33,6 +33,7 @@ const messages = defineMessages({
   confirmRemoveTitle: { id: 'programs.courses.confirm-remove.title', defaultMessage: 'Remove Course from Program?' },
   confirmRemoveDesc: { id: 'programs.courses.confirm-remove.desc', defaultMessage: 'Removing this course will also unenroll all program learners from it. This cannot be undone.' },
   confirmRemoveBtn: { id: 'programs.courses.confirm-remove.btn', defaultMessage: 'Remove Course' },
+  removedStatus: { id: 'programs.courses.removed-status', defaultMessage: '{courseName} removed from the program.' },
 });
 
 interface CoursesTabProps {
@@ -50,6 +51,19 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
   const [confirmCourseId, setConfirmCourseId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'list' | 'audit-log'>('list');
   const removeCourse = useRemoveCourseFromProgram();
+  const [statusMessage, setStatusMessage] = useState('');
+  const addCourseButtonRef = useRef<HTMLButtonElement>(null);
+
+  // After the confirm dialog closes, focus goes to a Remove button that still
+  // exists (the same course after Cancel, the next one after a removal) or to Add Course.
+  const focusRemoveButton = (courseId: string | undefined) => {
+    setTimeout(() => {
+      const button = courseId
+        ? document.querySelector<HTMLElement>(`[data-remove-course="${CSS.escape(courseId)}"]`)
+        : null;
+      (button ?? addCourseButtonRef.current)?.focus();
+    });
+  };
 
   // program.courses is Course[] — full objects from the detail API response
   const courses: Course[] = program.courses ?? [];
@@ -76,6 +90,7 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
         <Stack direction="horizontal" gap={2} className="program-page-header__actions">
           {canManage && activeView === 'list' && (
             <Button
+              ref={addCourseButtonRef}
               variant="outline-primary"
               iconBefore={Add}
               size="sm"
@@ -191,6 +206,7 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
                         size="sm"
                         onClick={() => setConfirmCourseId(course.id)}
                         disabled={confirmCourseId !== null}
+                        data-remove-course={course.id}
                         aria-label={intl.formatMessage(rowActionMessages.rowAction, {
                           action: intl.formatMessage(messages.removeBtn), name: course.displayName,
                         })}
@@ -206,6 +222,8 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
         </>
       )}
 
+      <div role="status" className="sr-only">{statusMessage}</div>
+
       {canManage && (
         <>
           <AddCourseModal
@@ -217,7 +235,10 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
 
           <DeleteModal
             isOpen={!!confirmCourseId}
-            close={() => setConfirmCourseId(null)}
+            close={() => {
+              focusRemoveButton(confirmCourseId ?? undefined);
+              setConfirmCourseId(null);
+            }}
             title={intl.formatMessage(messages.confirmRemoveTitle)}
             description={(
               <>
@@ -228,8 +249,12 @@ const CoursesTab: React.FC<CoursesTabProps> = ({
             )}
             btnLabel={intl.formatMessage(messages.confirmRemoveBtn)}
             onDeleteSubmit={async () => {
+              const index = courses.findIndex((c) => c.id === confirmCourseId);
+              const nextCourse = courses[index + 1] ?? courses[index - 1];
               await removeCourse.mutateAsync({ programId, courseId: confirmCourseId! });
+              setStatusMessage(intl.formatMessage(messages.removedStatus, { courseName: confirmCourse?.displayName }));
               setConfirmCourseId(null);
+              focusRemoveButton(nextCourse?.id);
             }}
           />
         </>

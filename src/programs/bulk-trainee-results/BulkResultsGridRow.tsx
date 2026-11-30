@@ -1,10 +1,10 @@
 import React from 'react';
 import {
-  Badge, Form, Icon, IconButtonWithTooltip, StatefulButton,
+  Badge, Form, Icon, StatefulButton,
 } from '@openedx/paragon';
 import { Lock, RemoveRedEye, Save } from '@openedx/paragon/icons';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
-import { UserIdentity } from '@edly-io/frontend-component-fbr';
+import { DismissibleIconButtonWithTooltip, UserIdentity } from '@edly-io/frontend-component-fbr';
 
 import { GRID_SCORE_CELL_WIDTH } from './constants';
 import {
@@ -178,7 +178,7 @@ const BulkResultsGridRow: React.FC<BulkResultsGridRowProps> = ({
                 onClick={onSaveRow}
               />
             )}
-            <IconButtonWithTooltip
+            <DismissibleIconButtonWithTooltip
               tooltipContent={intl.formatMessage(messages.viewCourseScoresBtn)}
               src={RemoveRedEye}
               onClick={onViewCourseScores}
