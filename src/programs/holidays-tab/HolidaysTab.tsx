@@ -1,4 +1,6 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, {
+  useContext, useMemo, useRef, useState,
+} from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Button, DataTable, Form, Spinner, Stack,
@@ -133,6 +135,28 @@ const HolidaysTab: React.FC = () => {
   const { pageIndex, fetchData: handleFetchData } = useDataTablePage(search);
   const holidaysQuery = useHolidaysPage({ search, page: pageIndex + 1, pageSize: PAGE_SIZE });
   const [deleteTarget, setDeleteTarget] = useState<Holiday | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const newHolidayButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The dialogs are only mounted while open, so focus is handed back to the control
+  // that opened them (or New holiday, if that row is gone) however they close.
+  const rememberFocus = () => {
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+  };
+  const restoreFocus = () => {
+    setTimeout(() => {
+      const target = returnFocusRef.current;
+      (target?.isConnected ? target : newHolidayButtonRef.current)?.focus();
+    });
+  };
+  const closeHolidayModal = () => {
+    closeModal();
+    restoreFocus();
+  };
+  const closeDeleteModal = () => {
+    setDeleteTarget(null);
+    restoreFocus();
+  };
 
   const holidays = holidaysQuery.data?.results ?? [];
   const count = holidaysQuery.data?.count ?? 0;
@@ -142,8 +166,8 @@ const HolidaysTab: React.FC = () => {
     : null;
 
   const actions: HolidayActions = {
-    onEdit: (holiday) => openModal(EDIT_MODAL, holiday.id),
-    onDelete: setDeleteTarget,
+    onEdit: (holiday) => { rememberFocus(); openModal(EDIT_MODAL, holiday.id); },
+    onDelete: (holiday) => { rememberFocus(); setDeleteTarget(holiday); },
   };
 
   const columns = useMemo(() => [
@@ -159,12 +183,12 @@ const HolidaysTab: React.FC = () => {
 
   const handleSaved = (saved: Holiday) => {
     const message = modal === EDIT_MODAL ? messages.updated : messages.created;
-    closeModal();
+    closeHolidayModal();
     showToast(intl.formatMessage(message, { name: saved.name }));
   };
 
   const handleDeleted = (deleted: Holiday) => {
-    setDeleteTarget(null);
+    closeDeleteModal();
     showToast(intl.formatMessage(messages.deleted, { name: deleted.name }));
   };
 
@@ -211,7 +235,14 @@ const HolidaysTab: React.FC = () => {
           <h2 className="h3 mb-1">{intl.formatMessage(messages.title)}</h2>
           <p className="text-muted mb-0 small">{intl.formatMessage(messages.description)}</p>
         </div>
-        <Button variant="primary" size="sm" iconBefore={Add} className="flex-shrink-0" onClick={() => openModal(NEW_MODAL)}>
+        <Button
+          ref={newHolidayButtonRef}
+          variant="primary"
+          size="sm"
+          iconBefore={Add}
+          className="flex-shrink-0"
+          onClick={() => { rememberFocus(); openModal(NEW_MODAL); }}
+        >
           {intl.formatMessage(messages.newHoliday)}
         </Button>
       </div>
@@ -230,7 +261,7 @@ const HolidaysTab: React.FC = () => {
       {isHolidayModalOpen && (
         <HolidayModal
           key={editTarget?.id ?? NEW_MODAL}
-          onClose={closeModal}
+          onClose={closeHolidayModal}
           holiday={editTarget}
           onSuccess={handleSaved}
         />
@@ -239,7 +270,7 @@ const HolidaysTab: React.FC = () => {
       {deleteTarget && (
         <DeleteHolidayModal
           holiday={deleteTarget}
-          onClose={() => setDeleteTarget(null)}
+          onClose={closeDeleteModal}
           onDeleted={handleDeleted}
         />
       )}

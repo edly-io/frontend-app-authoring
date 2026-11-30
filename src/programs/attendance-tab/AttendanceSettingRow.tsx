@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
-  Badge, Button, Form, Icon, OverlayTrigger, Spinner, Tooltip,
+  Badge, Button, Form, Icon, Spinner, Tooltip,
 } from '@openedx/paragon';
+import { DismissibleOverlay } from '@edly-io/frontend-component-fbr';
 import { InfoOutline } from '@openedx/paragon/icons';
 import { useUpdateAttendanceSettings } from './data/apiHooks';
 import type { AttendanceSettings } from './data/types';
@@ -47,7 +48,7 @@ const AttendanceSettingRow = ({
     <div className="attendance-report__setting-row mb-2">
       <div className="attendance-report__setting-label">
         <span>{label}</span>
-        <OverlayTrigger trigger={['hover', 'focus']} placement="top" overlay={<Tooltip id={`tip-${field}`}>{tip}</Tooltip>}>
+        <DismissibleOverlay placement="top" overlay={<Tooltip id={`tip-${field}`}>{tip}</Tooltip>}>
           <Button
             variant="link"
             size="inline"
@@ -56,7 +57,7 @@ const AttendanceSettingRow = ({
           >
             <Icon src={InfoOutline} className="attendance-report__info-icon" />
           </Button>
-        </OverlayTrigger>
+        </DismissibleOverlay>
       </div>
       <div className="attendance-report__setting-field">
         <Form.Control
@@ -74,7 +75,7 @@ const AttendanceSettingRow = ({
           aria-invalid={isOutOfRange}
           aria-describedby={rangeError ? errorId : undefined}
           isInvalid={isOutOfRange}
-          disabled={updateSettings.isPending}
+          readOnly={updateSettings.isPending}
         />
         <span>{unit}</span>
       </div>

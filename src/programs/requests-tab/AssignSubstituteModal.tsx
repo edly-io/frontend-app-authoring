@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import classNames from 'classnames';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import {
   Alert, Button, Form, Spinner, StandardModal,
@@ -224,14 +225,15 @@ const AssignForm = ({ substituteRequest, programKey, onClose }: AssignFormProps)
             loading={instructorsQuery.isFetching}
             disabled={!canListInstructors}
             isInvalid={isUnchanged && instructors.length > 0}
+            describedBy={classNames('assign-instructors-scope', isUnchanged && instructors.length > 0 && 'assign-instructors-error')}
           />
-          <small className="text-muted d-block assign-substitute-modal__scope-hint">
+          <small id="assign-instructors-scope" className="text-muted d-block assign-substitute-modal__scope-hint">
             {course
               ? intl.formatMessage(messages.scopeCourse, { course: <strong>{course.label}</strong> })
               : intl.formatMessage(messages.scopeCity)}
           </small>
           {isUnchanged && instructors.length > 0 && (
-            <div className="assign-substitute-modal__validation-error">{intl.formatMessage(messages.sameInstructors)}</div>
+            <div id="assign-instructors-error" className="assign-substitute-modal__validation-error">{intl.formatMessage(messages.sameInstructors)}</div>
           )}
         </>
       )}

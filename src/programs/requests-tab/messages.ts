@@ -153,6 +153,8 @@ const messages = defineMessages({
   loadSubstitutesError: { id: 'programs.requests.substitutes.loadError', defaultMessage: 'Failed to load substitute requests' },
   closeSubstituteError: { id: 'programs.requests.substitutes.closeError', defaultMessage: 'Failed to close substitute request' },
   cancelSessionError: { id: 'programs.requests.substitutes.cancelError', defaultMessage: 'Failed to cancel session' },
+  cancelSessionDone: { id: 'programs.requests.substitutes.cancelDone', defaultMessage: 'Session cancelled.' },
+  closeSubstituteDone: { id: 'programs.requests.substitutes.closeDone', defaultMessage: 'Substitute request closed.' },
   sessionDate: { id: 'programs.requests.substitutes.filter.sessionDate', defaultMessage: 'Session date' },
   noSubstitutes: {
     id: 'programs.requests.substitutes.empty',

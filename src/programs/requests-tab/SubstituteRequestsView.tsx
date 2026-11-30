@@ -137,9 +137,16 @@ const SubstituteRequestsView = ({ programId }: { programId: string }) => {
   const [actionError, setActionError] = useState('');
   const [confirmingCancelId, setConfirmingCancelId] = useState<number | null>(null);
 
-  const runAction = async (action: Promise<unknown>, fallback: typeof messages.cancelSessionError) => {
+  const [statusMessage, setStatusMessage] = useState('');
+
+  const runAction = async (
+    action: Promise<unknown>,
+    fallback: typeof messages.cancelSessionError,
+    success: typeof messages.cancelSessionDone,
+  ) => {
     try {
       await action;
+      setStatusMessage(intl.formatMessage(success));
     } catch (err) {
       setActionError(extractApiError(err as Error, intl.formatMessage(fallback)));
     }
@@ -150,10 +157,14 @@ const SubstituteRequestsView = ({ programId }: { programId: string }) => {
     onAssign: (request) => openModal(ASSIGN_MODAL, request.id),
     onAskCancel: (request) => setConfirmingCancelId(request?.id ?? null),
     onCancelSession: async (request) => {
-      await runAction(cancelMutation.mutateAsync(request), messages.cancelSessionError);
+      await runAction(cancelMutation.mutateAsync(request), messages.cancelSessionError, messages.cancelSessionDone);
       setConfirmingCancelId(null);
     },
-    onClose: (request) => runAction(closeMutation.mutateAsync(request), messages.closeSubstituteError),
+    onClose: (request) => runAction(
+      closeMutation.mutateAsync(request),
+      messages.closeSubstituteError,
+      messages.closeSubstituteDone,
+    ),
   };
 
   const columns = useMemo(
@@ -206,6 +217,7 @@ const SubstituteRequestsView = ({ programId }: { programId: string }) => {
   return (
     <div className="requests-view py-3">
       {actionError && <Alert variant="danger" dismissible onClose={() => setActionError('')}>{actionError}</Alert>}
+      <div role="status" className="sr-only">{statusMessage}</div>
 
       <Row className="requests-filters align-items-end">
         <Col xs={12} sm={6} md={4} lg={3} className="mb-2">

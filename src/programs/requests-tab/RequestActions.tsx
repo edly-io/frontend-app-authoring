@@ -38,6 +38,7 @@ const RequestActions = ({
           size="sm"
           onClick={() => (isWithdrawal ? onApproveWithdrawal(request) : onApprove(request))}
           disabled={isBusy}
+          data-review-request={request.id}
           aria-label={intl.formatMessage(rowActionMessages.rowAction, { action: approveText, name: submitter })}
         >
           {approveText}

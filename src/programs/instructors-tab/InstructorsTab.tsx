@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   Alert,
   Button,
@@ -33,6 +33,7 @@ const messages = defineMessages({
   confirmRemoveTitle: { id: 'programs.instructors.confirm-remove.title', defaultMessage: 'Remove Instructor?' },
   confirmRemoveDesc: { id: 'programs.instructors.confirm-remove.desc', defaultMessage: 'This instructor will be removed from the course team. They will lose access to the course.' },
   confirmRemoveBtn: { id: 'programs.instructors.confirm-remove.btn', defaultMessage: 'Remove Instructor' },
+  removedStatus: { id: 'programs.instructors.removed-status', defaultMessage: '{name} removed from the course team.' },
   removeBlockedProgramStarted: { id: 'programs.instructors.remove-blocked.program-started', defaultMessage: 'Cannot remove instructors after the program has started. Use Session Corrections to reassign individual sessions.' },
   removeBlockedHasSessions: { id: 'programs.instructors.remove-blocked.has-sessions', defaultMessage: 'This instructor has scheduled sessions for this course. Remove them from those sessions before removing from the course team.' },
 });
@@ -53,6 +54,19 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [isModalOpen, openModal, closeModal] = useToggle(false);
   const [activeView, setActiveView] = useState<'list' | 'audit-log'>('list');
+  const [statusMessage, setStatusMessage] = useState('');
+  const addInstructorButtonRef = useRef<HTMLButtonElement>(null);
+
+  // After the confirm dialog closes, focus goes to a Remove button that still exists
+  // (the same instructor after Cancel, the next one after a removal) or to Add Instructor.
+  const focusRemoveButton = (username: string | undefined) => {
+    setTimeout(() => {
+      const button = username
+        ? document.querySelector<HTMLElement>(`[data-remove-instructor="${CSS.escape(username)}"]`)
+        : null;
+      (button ?? addInstructorButtonRef.current)?.focus();
+    });
+  };
 
   const { data: team, isLoading: isTeamLoading } = useCourseTeam(selectedCourseId, !!selectedCourseId);
   const removeInstructor = useRemoveInstructorFromCourse();
@@ -76,6 +90,7 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
         <Stack direction="horizontal" gap={2} className="program-page-header__actions">
           {canManage && (
             <Button
+              ref={addInstructorButtonRef}
               variant="outline-primary"
               iconBefore={Add}
               size="sm"
@@ -203,6 +218,7 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
                           }}
                           disabled={confirmInstructor !== null}
                           aria-label={removeLabel}
+                          data-remove-instructor={instructor.username}
                         >
                           {intl.formatMessage(messages.removeBtn)}
                         </Button>
@@ -215,6 +231,8 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
           )}
         </>
       )}
+
+      <div role="status" className="sr-only">{statusMessage}</div>
 
       {canManage && (
         <>
@@ -229,7 +247,11 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
 
           <DeleteModal
             isOpen={!!confirmInstructor}
-            close={() => { setConfirmInstructor(null); setRemoveError(null); }}
+            close={() => {
+              focusRemoveButton(confirmInstructor?.username);
+              setConfirmInstructor(null);
+              setRemoveError(null);
+            }}
             title={intl.formatMessage(messages.confirmRemoveTitle)}
             description={(
               <>
@@ -247,11 +269,18 @@ const InstructorsTab: React.FC<InstructorsTabProps> = ({ program, programId, can
             onDeleteSubmit={async () => {
               setRemoveError(null);
               try {
+                const index = members.findIndex((m) => m.username === confirmInstructor!.username);
+                const next = members[index + 1] ?? members[index - 1];
+                const removed = members[index];
                 await removeInstructor.mutateAsync({
                   courseId: selectedCourseId,
                   username: confirmInstructor!.username,
                 });
+                setStatusMessage(intl.formatMessage(messages.removedStatus, {
+                  name: removed?.name || confirmInstructor!.email,
+                }));
                 setConfirmInstructor(null);
+                focusRemoveButton(next?.username);
               } catch (err: any) {
                 setRemoveError(err?.response?.data?.detail ?? 'Failed to remove instructor.');
               }

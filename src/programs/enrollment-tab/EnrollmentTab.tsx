@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   Button,
   ButtonGroup,
@@ -46,6 +46,7 @@ const messages = defineMessages({
     defaultMessage: 'All enrollment data will be lost.',
   },
   confirmUnenrollBtn: { id: 'programs.enrollment.confirm-unenroll.btn', defaultMessage: 'Unenroll' },
+  unenrolledStatus: { id: 'programs.enrollment.unenrolled-status', defaultMessage: '{name} unenrolled from the program.' },
 });
 
 interface EnrollmentTabProps {
@@ -68,6 +69,19 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
     { page: enrolledPage, search: enrolledSearch },
   );
   const unenrollLearner = useUnenrollLearner();
+  const [statusMessage, setStatusMessage] = useState('');
+  const enrollLearnerButtonRef = useRef<HTMLButtonElement>(null);
+
+  // After the confirm dialog closes, focus goes to an Unenroll button that still
+  // exists (the same learner after Cancel, the next one after unenrolling) or to Enroll Learner.
+  const focusUnenrollButton = (username: string | undefined) => {
+    setTimeout(() => {
+      const button = username
+        ? document.querySelector<HTMLElement>(`[data-unenroll-learner="${CSS.escape(username)}"]`)
+        : null;
+      (button ?? enrollLearnerButtonRef.current)?.focus();
+    });
+  };
 
   const confirmLearner = data?.results.find((l) => l.username === confirmUnenrollUsername);
 
@@ -95,6 +109,7 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
                 {intl.formatMessage(messages.enrollBatchBtn)}
               </Button>
               <Button
+                ref={enrollLearnerButtonRef}
                 variant="outline-primary"
                 iconBefore={Add}
                 size="sm"
@@ -151,6 +166,8 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
         </div>
         )}
 
+        <div role="status" className="sr-only">{statusMessage}</div>
+
         <div role="status">
           {!isLoading && (!data || data.results.length === 0) && !isFetching && (
             <p className="text-muted text-center py-4">
@@ -203,6 +220,7 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
                     size="sm"
                     onClick={() => setConfirmUnenrollUsername(learner.username)}
                     disabled={confirmUnenrollUsername !== null}
+                    data-unenroll-learner={learner.username}
                     aria-label={intl.formatMessage(rowActionMessages.rowAction, {
                       action: intl.formatMessage(messages.unenrollBtn), name: learner.name,
                     })}
@@ -249,7 +267,10 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
 
           <DeleteModal
             isOpen={!!confirmUnenrollUsername}
-            close={() => setConfirmUnenrollUsername(null)}
+            close={() => {
+              focusUnenrollButton(confirmUnenrollUsername ?? undefined);
+              setConfirmUnenrollUsername(null);
+            }}
             title={intl.formatMessage(messages.confirmUnenrollTitle)}
             description={(
               <>
@@ -262,8 +283,15 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({ programId, canManage = tr
             )}
             btnLabel={intl.formatMessage(messages.confirmUnenrollBtn)}
             onDeleteSubmit={async () => {
+              const learners = data?.results ?? [];
+              const index = learners.findIndex((l) => l.username === confirmUnenrollUsername);
+              const nextLearner = learners[index + 1] ?? learners[index - 1];
               await unenrollLearner.mutateAsync({ programId, username: confirmUnenrollUsername! });
+              setStatusMessage(intl.formatMessage(messages.unenrolledStatus, {
+                name: confirmLearner?.name ?? confirmUnenrollUsername,
+              }));
               setConfirmUnenrollUsername(null);
+              focusUnenrollButton(nextLearner?.username);
             }}
           />
         </>

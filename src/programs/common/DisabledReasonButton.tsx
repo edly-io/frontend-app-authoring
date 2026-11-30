@@ -1,6 +1,7 @@
 import React from 'react';
 import classNames from 'classnames';
-import { Button, OverlayTrigger, Tooltip } from '@openedx/paragon';
+import { Button, Tooltip } from '@openedx/paragon';
+import { DismissibleOverlay } from '@edly-io/frontend-component-fbr';
 
 interface DisabledReasonButtonProps {
   /** Unique id; used for the tooltip and the screen-reader description. */
@@ -26,8 +27,7 @@ const DisabledReasonButton = ({
   const reasonId = `${id}-reason`;
   return (
     <>
-      <OverlayTrigger
-        trigger={['hover', 'focus']}
+      <DismissibleOverlay
         placement={placement}
         overlay={<Tooltip id={id}>{reason}</Tooltip>}
       >
@@ -42,7 +42,7 @@ const DisabledReasonButton = ({
         >
           {children}
         </Button>
-      </OverlayTrigger>
+      </DismissibleOverlay>
       <span id={reasonId} className="sr-only">{reason}</span>
     </>
   );

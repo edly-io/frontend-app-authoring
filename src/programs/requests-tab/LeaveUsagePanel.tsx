@@ -11,6 +11,7 @@ import {
   useIsBelowLg,
   useLeaveUsage,
   UserIdentity,
+  withSortableHeaders,
 } from '@edly-io/frontend-component-fbr';
 import { EMPTY_VALUE } from './RequestCells';
 import type { LeaveUsage, LeaveUsageRow } from './data/types';
@@ -100,7 +101,7 @@ const LeaveUsagePanel = ({ programKey }: { programKey: string }) => {
     () => (usage?.leaves ?? []).map((leave) => ({ ...leave, threshold: usage?.threshold ?? 0 })),
     [usage],
   );
-  const columns = useMemo(() => [
+  const columns = useMemo(() => withSortableHeaders([
     { Header: intl.formatMessage(messages.columnName), accessor: 'full_name', Cell: NameCell },
     { Header: intl.formatMessage(messages.columnEmail), accessor: 'email', Cell: EmailCell },
     {
@@ -118,7 +119,7 @@ const LeaveUsagePanel = ({ programKey }: { programKey: string }) => {
       Cell: ({ row }: UsageCellProps) => sessionSpecificCount(row.original),
       ...CENTERED,
     },
-  ], [intl]);
+  ]), [intl]);
 
   return (
     <div>

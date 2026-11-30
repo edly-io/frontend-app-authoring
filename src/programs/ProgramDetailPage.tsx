@@ -22,10 +22,10 @@ import {
   Tabs,
 } from '@openedx/paragon';
 import { Helmet } from 'react-helmet';
+import { getConfig } from '@edx/frontend-platform';
 import { useIntl, defineMessages } from '@edx/frontend-platform/i18n';
 import { StudioFooterSlot } from '@edx/frontend-component-footer';
 import Header from '../header';
-import getPageHeadTitle from '../generic/utils';
 import { LoadingSpinner } from '../generic/Loading';
 import PermissionDeniedAlert from '../generic/PermissionDeniedAlert';
 import { ToastContext } from '../generic/toast-context';
@@ -43,6 +43,7 @@ import CalendarTab from './calendar-tab/CalendarTab';
 import LocationsTab from './locations-tab/LocationsTab';
 import HolidaysTab from './holidays-tab/HolidaysTab';
 import RequestsTab from './requests-tab/RequestsTab';
+import useAccessibleOverflowTabs from './useAccessibleOverflowTabs';
 import {
   DEFAULT_PROGRAM_TAB, getActiveProgramTab, isProgramTabVisible, type ProgramTabKey,
 } from './programTabs';
@@ -197,9 +198,16 @@ const SummaryField: React.FC<{ label: string; value: string; mono?: boolean }> =
   </div>
 );
 
+// Studio's getPageHeadTitle reads SITE_NAME at build time, where it is empty on Tutor;
+// the runtime config has it.
+const programPageTitle = (tab: string, program?: string) => (
+  [tab, program, getConfig().SITE_NAME].filter(Boolean).join(' | ')
+);
+
 const AudienceSelectInput = (props: InputProps) => (
   <selectComponents.Input
     {...props}
+    aria-required="true"
     aria-describedby={classNames(
       (props as unknown as Record<string, string>)['aria-describedby'],
       'program-target-audience-help',
@@ -336,9 +344,13 @@ const ProgramDetailPage: React.FC = () => {
     || detailCities.find(city => String(city.id) === String(formik.values.city))?.name
     || '';
 
+  const tabTitle = intl.formatMessage(TAB_TITLE_MESSAGES[activeTab]);
+  useAccessibleOverflowTabs('.program-detail-page', !isAccessLoading && !isLoading);
+
   if (isAccessLoading || isLoading) {
     return (
       <>
+        <Helmet><title>{programPageTitle(tabTitle)}</title></Helmet>
         <Header isHiddenMainMenu />
         <Container as="main" id="main" size="xl" className="p-4 mt-3 d-flex justify-content-center">
           <LoadingSpinner />
@@ -373,7 +385,7 @@ const ProgramDetailPage: React.FC = () => {
     <>
       <Helmet>
         <title>
-          {getPageHeadTitle(program.displayName, intl.formatMessage(TAB_TITLE_MESSAGES[activeTab]))}
+          {programPageTitle(tabTitle, program.displayName)}
         </title>
       </Helmet>
       <Header isHiddenMainMenu />
