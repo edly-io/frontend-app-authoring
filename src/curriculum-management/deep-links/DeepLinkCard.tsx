@@ -28,6 +28,7 @@ import type {
   LaunchTarget,
   PickedPath,
 } from '../types';
+import { opensAPath } from '../utils';
 import messages from '../messages';
 import CopyIdButton from '../CopyIdButton';
 import { CardDetails, CourseLine, DetailRow, EmptyValue } from '../CardDetails';
@@ -39,6 +40,7 @@ export const targetMessages: Record<LaunchTarget, MessageDescriptor> = {
   course: messages.targetCourse,
   optional: messages.targetOptional,
   path: messages.targetLearningPath,
+  check: messages.targetCheck,
 };
 
 interface DeepLinkCardProps {
@@ -87,7 +89,8 @@ const DeepLinkCard = ({ link, config, defaultExpanded = false, onEdit }: DeepLin
     ? { id: link.course.courseId, displayName: link.course.displayName ?? link.course.courseId }
     : null;
   const assignedPaths: PickedPath[] = link.paths.map((path) => ({ id: path.slug, title: path.title ?? path.slug }));
-  const path = link.target === 'path' ? (assignedPaths[0] ?? null) : null;
+  // The path a path link opens, or whose 30-day check a check link opens.
+  const path = opensAPath(link.target) ? (assignedPaths[0] ?? null) : null;
 
   return (
     <div className="configuration-card" data-testid="deep-link-card">
@@ -173,8 +176,10 @@ const DeepLinkCard = ({ link, config, defaultExpanded = false, onEdit }: DeepLin
                       <RefLine
                         item={item}
                         notFound={messages.pathNotFound}
-                        badge={link.target === 'path' && index === 0
-                          ? intl.formatMessage(messages.cardOpensFirst)
+                        badge={opensAPath(link.target) && index === 0
+                          ? intl.formatMessage(
+                            link.target === 'check' ? messages.cardOpensCheck : messages.cardOpensFirst,
+                          )
                           : undefined}
                       />
                     </li>

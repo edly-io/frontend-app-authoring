@@ -210,7 +210,7 @@ export const rawDeepLinks = [
 
 /** The `deep-links/config/` payload, with test links on. */
 export const rawDeepLinksConfig = (overrides: Record<string, unknown> = {}) => ({
-  targets: ['home', 'course', 'optional', 'path'],
+  targets: ['home', 'course', 'optional', 'path', 'check'],
   scheme: 'uber-launch-v3',
   app_link_base: 'uber://learn',
   learn_base_url: 'http://apps.local.openedx.io:2011/uber-learn',
