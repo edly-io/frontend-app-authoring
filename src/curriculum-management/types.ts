@@ -104,8 +104,11 @@ export interface CourseGroupWriteData {
   courseIds: string[];
 }
 
-/** Where a launch link leads: the home page, a course page, the home page's optional courses or a learning path. */
-export type LaunchTarget = 'home' | 'course' | 'optional' | 'path';
+/**
+ * Where a launch link leads: the home page, a course page, the home page's optional courses, a learning path or a
+ * 30-day check (of a learning path, or the list of the driver's checks).
+ */
+export type LaunchTarget = 'home' | 'course' | 'optional' | 'path' | 'check';
 
 /** The course a link is built for: the key and the name to show. */
 export interface PickedCourse {
@@ -134,7 +137,7 @@ export interface DeepLink {
   target: LaunchTarget;
   /** The course the link enrolls in (a course link opens it), or null. */
   course: CourseRef | null;
-  /** The learning paths the link assigns, in order; a path link opens the first. */
+  /** The learning paths the link assigns, in order; a path link opens the first, a check link its 30-day check. */
   paths: DeepLinkRef[];
   /** The groups the link puts the driver in; empty keeps the driver's groups. */
   groups: DeepLinkRef[];

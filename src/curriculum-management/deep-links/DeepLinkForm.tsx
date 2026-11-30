@@ -29,7 +29,9 @@ import type {
 import {
   buildAppLink,
   type DeepLinkFormValues,
+  hasThirtyDayCheck,
   mapDeepLinkErrors,
+  opensAPath,
   orderedPathIds,
   toDeepLinkFormValues,
   toDeepLinkWriteData,
@@ -41,11 +43,18 @@ import CoursePicker from '../curriculums/CoursePicker';
 
 const FORM_ID = 'deep-link-form';
 
+/** The learning paths step's help for the destinations that open a path; the others only assign. */
+const pathsHelp: Partial<Record<LaunchTarget, MessageDescriptor>> = {
+  path: messages.learningPathsHelp,
+  check: messages.checkPathsHelp,
+};
+
 const TARGET_OPTIONS: { value: LaunchTarget; label: MessageDescriptor; help: MessageDescriptor; }[] = [
   { value: 'home', label: messages.targetHome, help: messages.targetHomeHelp },
   { value: 'course', label: messages.targetCourse, help: messages.targetCourseHelp },
   { value: 'optional', label: messages.targetOptional, help: messages.targetOptionalHelp },
   { value: 'path', label: messages.targetLearningPath, help: messages.targetLearningPathHelp },
+  { value: 'check', label: messages.targetCheck, help: messages.targetCheckHelp },
 ];
 
 export interface DeepLinkFormProps {
@@ -94,6 +103,24 @@ const DeepLinkForm = ({
     pathIds: Yup.array().when('target', {
       is: 'path',
       then: (schema) => schema.min(1, intl.formatMessage(messages.learningPathRequired)),
+    }).test('opens-a-check', (ids, context) => {
+      // A check link may name no path (it opens the list of checks), but the path it opens must have a check.
+      const { target, openedPathId } = context.parent as DeepLinkFormValues;
+      if (target !== 'check' || !ids?.length) {
+        return true;
+      }
+      const opened = orderedPathIds({ target, pathIds: ids as string[], openedPathId })[0];
+      // Like the server, a saved check link keeps its path if the path has lost its check since.
+      if (link?.target === 'check' && link.paths[0]?.slug === opened) {
+        return true;
+      }
+      const curriculum = paths.find((item) => item.slug === opened);
+      if (!curriculum || hasThirtyDayCheck(curriculum)) {
+        return true;
+      }
+      return context.createError({
+        message: intl.formatMessage(messages.pathWithoutCheck, { path: curriculum.title }),
+      });
     }),
   });
 
@@ -277,9 +304,7 @@ const DeepLinkForm = ({
 
                   <FormSection
                     title={step(3, messages.learningPathsLabel)}
-                    help={intl.formatMessage(
-                      values.target === 'path' ? messages.learningPathsHelp : messages.assignPathsHelp,
-                    )}
+                    help={intl.formatMessage(pathsHelp[values.target] ?? messages.assignPathsHelp)}
                   >
                     {paths.length === 0
                       ? (
@@ -309,9 +334,13 @@ const DeepLinkForm = ({
                               {errorFor('pathIds')}
                             </Form.Control.Feedback>
                           )}
-                          {values.target === 'path' && picked.length > 1 && (
+                          {opensAPath(values.target) && picked.length > 1 && (
                             <Form.Group controlId="deep-link-opens-path" className="mt-3 mb-0">
-                              <Form.Label>{intl.formatMessage(messages.opensPathLabel)}</Form.Label>
+                              <Form.Label>
+                                {intl.formatMessage(
+                                  values.target === 'check' ? messages.opensCheckLabel : messages.opensPathLabel,
+                                )}
+                              </Form.Label>
                               <Form.Control
                                 as="select"
                                 value={orderedPathIds(values)[0]}

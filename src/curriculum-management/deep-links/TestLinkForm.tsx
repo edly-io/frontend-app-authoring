@@ -23,7 +23,10 @@ interface TestLinkFormProps {
   target: LaunchTarget;
   /** The course the link enrolls in; a course link needs one (the Generate button waits for it). */
   course: PickedCourse | null;
-  /** The learning path of a path link; null otherwise (the Generate button waits for one). */
+  /**
+   * The learning path a path link opens (the Generate button waits for one), or whose 30-day check a check link
+   * opens (optional: without one it opens the list of checks); null otherwise.
+   */
   path: PickedPath | null;
   /** Every learning path the link assigns (a path link's is the one it opens). */
   assignedPaths: PickedPath[];
@@ -100,6 +103,12 @@ const TestLinkForm = ({ target, course, path, assignedPaths, groupSlugs }: TestL
       lines.push(intl.formatMessage(messages.doesCourse, { course: courseName ?? link.courseId }));
     } else if (link.target === 'path') {
       lines.push(intl.formatMessage(messages.doesPath, { path: pathTitle ?? link.pathId }));
+    } else if (link.target === 'check') {
+      lines.push(
+        pathTitle
+          ? intl.formatMessage(messages.doesCheck, { path: pathTitle })
+          : intl.formatMessage(messages.doesChecks),
+      );
     } else if (link.target === 'optional') {
       lines.push(intl.formatMessage(messages.doesOptional));
     } else {

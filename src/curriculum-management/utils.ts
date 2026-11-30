@@ -409,7 +409,7 @@ export interface DeepLinkFormValues {
   course: PickedCourse | null;
   /** Every learning path the link assigns, in the order picked. */
   pathIds: string[];
-  /** The path a path link opens; '' means the first picked one. */
+  /** The path a path link opens, or whose 30-day check a check link opens; '' means the first picked one. */
   openedPathId: string;
   groupSlugs: string[];
 }
@@ -434,15 +434,24 @@ export const toDeepLinkFormValues = (link?: DeepLink): DeepLinkFormValues => {
       ? { id: link.course.courseId, displayName: link.course.displayName ?? link.course.courseId }
       : null,
     pathIds: link.paths.map((path) => path.slug),
-    // A saved path link lists the path it opens first.
-    openedPathId: link.target === 'path' ? (link.paths[0]?.slug ?? '') : '',
+    // A saved path or check link lists the path it opens first.
+    openedPathId: opensAPath(link.target) ? (link.paths[0]?.slug ?? '') : '',
     groupSlugs: link.groups.map((group) => group.slug),
   };
 };
 
-/** The path IDs as the link carries them: for a path link, the one it opens first (the first picked by default). */
+/** Whether a link with this target opens one of its learning paths: a path link the path, a check link its check. */
+export const opensAPath = (target: LaunchTarget): boolean => target === 'path' || target === 'check';
+
+/** Whether the learning path has a 30-day check (the API sends no knowledge check course when it has none). */
+export const hasThirtyDayCheck = (curriculum: Curriculum): boolean => Boolean(curriculum.knowledgeCheck?.courseId);
+
+/**
+ * The path IDs as the link carries them: for a path or check link, the one it opens first (the first picked by
+ * default).
+ */
 export const orderedPathIds = (values: Pick<DeepLinkFormValues, 'target' | 'pathIds' | 'openedPathId'>): string[] => {
-  if (values.target !== 'path' || !values.pathIds.includes(values.openedPathId)) {
+  if (!opensAPath(values.target) || !values.pathIds.includes(values.openedPathId)) {
     return values.pathIds;
   }
   return [values.openedPathId, ...values.pathIds.filter((id) => id !== values.openedPathId)];
@@ -491,7 +500,8 @@ export const mapDeepLinkErrors = (error: unknown): MappedDeepLinkErrors | null =
 /**
  * The deep link the Uber app opens for a destination: `<base>?target=<target>` plus the course the link
  * enrolls in (a course link opens it), the learning paths it assigns and the groups it puts the driver in
- * (comma-separated IDs; a path link opens the first path). Uber's backend signs the launch string from these.
+ * (comma-separated IDs; a path link opens the first path, a check link its 30-day check). Uber's backend signs the
+ * launch string from these.
  */
 export const buildAppLink = (
   base: string,

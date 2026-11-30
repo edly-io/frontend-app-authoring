@@ -28,7 +28,15 @@ jest.mock('@src/generic/prompt-if-dirty/PromptIfDirty', () => ({ __esModule: tru
 const link = camelCaseObject(rawDeepLinks[0]) as DeepLink;
 const config = camelCaseObject(rawDeepLinksConfig()) as DeepLinksConfig;
 const rawSecondPath = { ...rawCurriculums[0], uuid: 'cur-2', slug: 'road-safety', title: 'Road safety' };
-const paths = camelCaseObject([rawCurriculums[0], rawSecondPath]) as Curriculum[];
+// A path without a 30-day check: the Studio API sends no knowledge check course for it.
+const rawPathWithoutCheck = {
+  ...rawCurriculums[0],
+  uuid: 'cur-3',
+  slug: 'night-driving',
+  title: 'Night driving',
+  knowledge_check: null,
+};
+const paths = camelCaseObject([rawCurriculums[0], rawSecondPath, rawPathWithoutCheck]) as Curriculum[];
 const groups = camelCaseObject(rawCourseGroups) as CourseGroup[];
 
 const setup = (props: Partial<React.ComponentProps<typeof DeepLinkForm>> = {}) => {
@@ -166,6 +174,52 @@ describe('<DeepLinkForm />', () => {
     // Removing the opened path falls back to the next one.
     await user.click(screen.getByRole('button', { name: 'Remove Road safety (road-safety)' }));
     expect(preview()).toHaveTextContent('uber://learn?target=path&path_id=new-driver-essentials');
+  });
+
+  it('builds a 30-day check link: no path opens the list of checks, a path opens its check', async () => {
+    const { user } = setup();
+    await user.click(screen.getByRole('radio', { name: '30-day check' }));
+    expect(preview()).toHaveTextContent('uber://learn?target=check');
+    expect(screen.getByText(/Leave it empty to open the list of the driver's 30-day checks/)).toBeInTheDocument();
+    await pick(user, 'Learning paths', 'New driver');
+    expect(preview()).toHaveTextContent('uber://learn?target=check&path_id=new-driver-essentials');
+    await pick(user, 'Learning paths', 'Road');
+    await user.selectOptions(screen.getByLabelText('Opens the 30-day check of'), 'road-safety');
+    expect(preview()).toHaveTextContent('uber://learn?target=check&path_id=road-safety%2Cnew-driver-essentials');
+  });
+
+  it('refuses a 30-day check link whose path has no check, and saves one whose opened path has', async () => {
+    const { axiosMock, onClose, user } = setup();
+    axiosMock.onPost(apiUrls.deepLinks()).reply(201, rawDeepLinks[0]);
+    await user.type(screen.getByLabelText('Name'), 'Check nudge');
+    await user.click(screen.getByRole('radio', { name: '30-day check' }));
+    await pick(user, 'Learning paths', 'Night');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(
+      await screen.findByText(
+        'Night driving has no 30-day check. Pick a learning path that has one, or none to open the list of checks.',
+      ),
+    ).toBeInTheDocument();
+    expect(axiosMock.history.post).toHaveLength(0);
+    // Another path may come along, as long as the one whose check opens has a check.
+    await pick(user, 'Learning paths', 'New driver');
+    await user.selectOptions(screen.getByLabelText('Opens the 30-day check of'), 'new-driver-essentials');
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(JSON.parse(axiosMock.history.post[0].data)).toMatchObject({
+      target: 'check',
+      path_ids: ['new-driver-essentials', 'night-driving'],
+    });
+  });
+
+  it('keeps a saved 30-day check link whose path has lost its check since', async () => {
+    const { axiosMock, onClose, user } = setup({
+      link: { ...link, target: 'check', paths: [{ slug: 'night-driving', title: 'Night driving', exists: true }] },
+    });
+    axiosMock.onPut(apiUrls.deepLink('link-1')).reply(200, rawDeepLinks[0]);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(JSON.parse(axiosMock.history.put[0].data).path_ids).toEqual(['night-driving']);
   });
 
   it('edits: starts from the saved link, PUTs, and maps a 400 onto its fields', async () => {

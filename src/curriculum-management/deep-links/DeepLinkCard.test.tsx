@@ -157,6 +157,42 @@ describe('<DeepLinkCard />', () => {
     expect(screen.getByText('Keeps the driver\'s current groups')).toBeInTheDocument();
   });
 
+  it('marks the path whose 30-day check a check link opens, and mints it', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onPost(apiUrls.testLinks()).reply(
+      201,
+      rawTestLink({ target: 'check', path_id: 'new-driver-essentials,gone' }),
+    );
+    const user = userEvent.setup();
+    render(
+      <DeepLinkCard
+        link={{ ...link, target: 'check', course: null, groups: [] }}
+        config={config()}
+        onEdit={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('30-day check')).toBeInTheDocument();
+    await expandTestLink(user, /^lisbon onboarding/i);
+    expect(screen.getByText('Opens its 30-day check')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Generate test link' }));
+    await screen.findByTestId('test-link');
+    expect(postBody(axiosMock)).toMatchObject({ target: 'check', path_id: 'new-driver-essentials,gone' });
+    expect(screen.getByText('Opens the 30-day check of New driver essentials')).toBeInTheDocument();
+  });
+
+  it('mints a 30-day check link without a path, which opens the list of checks', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onPost(apiUrls.testLinks()).reply(201, rawTestLink({ target: 'check' }));
+    const user = userEvent.setup();
+    render(<DeepLinkCard link={{ ...bareLink, target: 'check' }} config={config()} onEdit={jest.fn()} />);
+    await expandTestLink(user, /^optional courses reminder/i);
+    // Unlike a path link, a check link needs no path: Generate is enabled.
+    await user.click(screen.getByRole('button', { name: 'Generate test link' }));
+    await screen.findByTestId('test-link');
+    expect(postBody(axiosMock)).toMatchObject({ target: 'check', path_id: '' });
+    expect(screen.getByText('Opens the list of the driver\'s 30-day checks')).toBeInTheDocument();
+  });
+
   it('sends an empty groups list to remove the driver from every group', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onPost(apiUrls.testLinks()).reply(201, rawTestLink({ target: 'optional', groups: [] }));
