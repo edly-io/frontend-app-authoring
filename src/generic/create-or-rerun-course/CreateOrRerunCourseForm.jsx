@@ -23,6 +23,7 @@ import { updatePostErrors } from '../data/slice';
 import { updateCreateOrRerunCourseQuery } from '../data/thunks';
 import { useCreateOrRerunCourse } from './hooks';
 import messages from './messages';
+import RequiredMark from '@src/generic/RequiredMark';
 
 const CreateOrRerunCourseForm = ({
   title,
@@ -235,10 +236,14 @@ const CreateOrRerunCourseForm = ({
             })}
             key={field.label}
           >
-            <Form.Label>{field.label}</Form.Label>
+            <Form.Label>
+              {field.label}
+              <RequiredMark />
+            </Form.Label>
             {field.name !== 'org' ?
               (
                 <Form.Control
+                  aria-required
                   value={field.value}
                   placeholder={field.placeholder}
                   name={field.name}

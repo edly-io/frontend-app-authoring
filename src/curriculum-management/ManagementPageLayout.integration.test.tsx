@@ -115,12 +115,12 @@ describe('<ManagementPageLayout /> with real pages and forms', () => {
     const user = userEvent.setup();
     renderApp(mocks);
     await user.click(await newCurriculumButton());
-    await user.type(await screen.findByLabelText('Title'), 'Draft title');
+    await user.type(await screen.findByLabelText('Title *'), 'Draft title');
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.queryByText(PROMPT)).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Title')).toHaveValue('Draft title');
+    expect(screen.getByLabelText('Title *')).toHaveValue('Draft title');
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
@@ -146,13 +146,13 @@ describe('<ManagementPageLayout /> with real pages and forms', () => {
     const user = userEvent.setup();
     const router = renderApp(mocks);
     await user.click(await newCurriculumButton());
-    await user.type(await screen.findByLabelText('Title'), 'Draft title');
+    await user.type(await screen.findByLabelText('Title *'), 'Draft title');
 
     act(() => {
       router.navigate('/curriculum-management/badges');
     });
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
-    expect(screen.getByLabelText('Title')).toHaveValue('Draft title');
+    expect(screen.getByLabelText('Title *')).toHaveValue('Draft title');
     expect(router.state.location.pathname).toEqual('/curriculum-management');
 
     act(() => {
@@ -190,7 +190,7 @@ describe('<ManagementPageLayout /> with real pages and forms', () => {
     const user = userEvent.setup();
     const router = renderApp(mocks);
     await user.click(await newCurriculumButton());
-    await user.type(await screen.findByLabelText('Title'), 'Draft title');
+    await user.type(await screen.findByLabelText('Title *'), 'Draft title');
     // The modal sits over the page; leave through the router as the header would.
     act(() => {
       router.navigate('/curriculum-management/badges');

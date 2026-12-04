@@ -54,8 +54,10 @@ describe('<CourseGroupForm />', () => {
     axiosMock.onPost(apiUrls.courseGroups()).reply(201, rawCourseGroups[0]);
     expect(screen.getByRole('heading', { name: 'New course group' })).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Name'), 'EV drivers');
-    await user.type(screen.getByLabelText('Group ID'), 'ev-drivers');
+    expect(screen.getByLabelText('Name *')).toHaveAttribute('aria-required', 'true');
+    screen.getAllByText('*').forEach((mark) => expect(mark).toHaveAttribute('aria-hidden', 'true'));
+    await user.type(screen.getByLabelText('Name *'), 'EV drivers');
+    await user.type(screen.getByLabelText('Group ID *'), 'ev-drivers');
     await user.type(screen.getByLabelText('Description (optional)'), 'Electric vehicles.');
     await search(user, 'DRV');
     await user.click(await screen.findByRole('button', { name: 'Add Getting started' }));
@@ -75,7 +77,7 @@ describe('<CourseGroupForm />', () => {
 
   it('refuses a missing name and a Group ID that breaks the launch rule, sending nothing', async () => {
     const { axiosMock, user } = setup();
-    await user.type(screen.getByLabelText('Group ID'), 'EV Drivers');
+    await user.type(screen.getByLabelText('Group ID *'), 'EV Drivers');
     await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Enter a title.')).toBeInTheDocument();
     expect(screen.getByText(/Use 1 to 64 lowercase letters/)).toBeInTheDocument();
@@ -90,6 +92,7 @@ describe('<CourseGroupForm />', () => {
     });
     expect(screen.getByRole('heading', { name: 'Edit course group' })).toBeInTheDocument();
     expect(screen.getByLabelText('Group ID')).toHaveAttribute('readonly');
+    expect(screen.getByLabelText('Group ID')).not.toHaveAttribute('aria-required', 'true');
     expect(screen.getByText('The Group ID can\'t change: Uber\'s links name it.')).toBeInTheDocument();
     expect(screen.getByText('Course not found')).toBeInTheDocument();
 
@@ -115,7 +118,7 @@ describe('<CourseGroupForm />', () => {
 
   it('reports dirtiness and asks to cancel', async () => {
     const { onCancel, onDirtyChange, user } = setup();
-    await user.type(screen.getByLabelText('Name'), 'x');
+    await user.type(screen.getByLabelText('Name *'), 'x');
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();

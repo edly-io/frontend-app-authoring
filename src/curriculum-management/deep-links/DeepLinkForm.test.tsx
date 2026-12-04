@@ -108,7 +108,7 @@ describe('<DeepLinkForm />', () => {
       user,
     } = setup();
     axiosMock.onPost(apiUrls.deepLinks()).reply(201, rawDeepLinks[0]);
-    await user.type(screen.getByLabelText('Name'), 'Lisbon onboarding');
+    await user.type(screen.getByLabelText('Name *'), 'Lisbon onboarding');
     await user.type(screen.getByLabelText('Description (optional)'), 'For the Lisbon launch.');
     await user.click(screen.getByRole('radio', { name: 'Optional courses' }));
     await pickCourse(user);
@@ -145,7 +145,7 @@ describe('<DeepLinkForm />', () => {
 
   it('does not submit the form when Enter finds no match in a multi-select', async () => {
     const { axiosMock, user } = setup();
-    await user.type(screen.getByLabelText('Name'), 'Lisbon');
+    await user.type(screen.getByLabelText('Name *'), 'Lisbon');
     await user.type(screen.getByLabelText('Course groups'), 'nothing like this');
     await user.keyboard('{Enter}');
     expect(screen.getByText('No matches')).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('<DeepLinkForm />', () => {
       non_field_errors: ['Nope.'],
     });
     expect(screen.getByRole('heading', { name: 'Edit deep link' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Name')).toHaveValue('Lisbon onboarding');
+    expect(screen.getByLabelText('Name *')).toHaveValue('Lisbon onboarding');
     expect(screen.getByRole('radio', { name: 'Home page' })).toBeChecked();
     expect(screen.getByText('Getting started')).toBeInTheDocument();
     // A path or group the link holds is kept even when it no longer exists in Studio.
@@ -247,7 +247,7 @@ describe('<DeepLinkForm />', () => {
 
   it('reports dirtiness and asks to cancel', async () => {
     const { onCancel, onDirtyChange, user } = setup();
-    await user.type(screen.getByLabelText('Name'), 'x');
+    await user.type(screen.getByLabelText('Name *'), 'x');
     await waitFor(() => expect(onDirtyChange).toHaveBeenLastCalledWith(true));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();

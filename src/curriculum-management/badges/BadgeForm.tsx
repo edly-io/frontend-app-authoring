@@ -31,6 +31,7 @@ import type { CourseItem } from '../curriculums/CourseOrderList';
 import BadgeCourseList from './BadgeCourseList';
 import CopyIdButton from '../CopyIdButton';
 import FormSection from '../FormSection';
+import RequiredMark from '@src/generic/RequiredMark';
 
 const FORM_ID = 'badge-form';
 
@@ -198,8 +199,11 @@ const BadgeForm = ({
                       ) :
                       (
                         <Form.Group isInvalid={!!errorFor('kind')}>
-                          <Form.Label>{intl.formatMessage(messages.kindLabel)}</Form.Label>
-                          <Form.RadioSet name="kind" value={values.kind} onChange={handleChange}>
+                          <Form.Label>
+                            {intl.formatMessage(messages.kindLabel)}
+                            <RequiredMark />
+                          </Form.Label>
+                          <Form.RadioSet aria-required name="kind" value={values.kind} onChange={handleChange}>
                             {BADGE_KINDS.map((kind) => (
                               <Form.Radio
                                 key={kind}
@@ -219,8 +223,12 @@ const BadgeForm = ({
                       )}
 
                     <Form.Group controlId="badge-title" isInvalid={!!errorFor('title')}>
-                      <Form.Label>{intl.formatMessage(messages.titleLabel)}</Form.Label>
+                      <Form.Label>
+                        {intl.formatMessage(messages.titleLabel)}
+                        <RequiredMark />
+                      </Form.Label>
                       <Form.Control
+                        aria-required
                         name="title"
                         value={values.title}
                         maxLength={BADGE_TITLE_MAX}
@@ -241,8 +249,12 @@ const BadgeForm = ({
                     </Form.Group>
 
                     <Form.Group controlId="badge-description" isInvalid={!!errorFor('description')}>
-                      <Form.Label>{intl.formatMessage(messages.badgeDescriptionLabel)}</Form.Label>
+                      <Form.Label>
+                        {intl.formatMessage(messages.badgeDescriptionLabel)}
+                        <RequiredMark />
+                      </Form.Label>
                       <Form.Control
+                        aria-required
                         as="textarea"
                         rows={3}
                         name="description"
