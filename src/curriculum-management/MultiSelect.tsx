@@ -14,6 +14,7 @@ interface PlainSelectProps {
   inputId: string;
   isMulti: true;
   isDisabled: boolean;
+  required: boolean;
   options: MultiSelectOption[];
   value: MultiSelectOption[];
   onChange: (picked: readonly MultiSelectOption[]) => void;
@@ -39,6 +40,8 @@ interface MultiSelectProps {
   onChange: (values: string[]) => void;
   placeholder: string;
   disabled?: boolean;
+  /** Sets aria-required on the input; the forms using this are noValidate, so no native check. */
+  required?: boolean;
 }
 
 /**
@@ -53,6 +56,7 @@ const MultiSelect = ({
   onChange,
   placeholder,
   disabled = false,
+  required = false,
 }: MultiSelectProps) => {
   const intl = useIntl();
   // Keep the picked order (react-select hands the selection back in that order), not the options' order. A value
@@ -78,6 +82,7 @@ const MultiSelect = ({
         inputId={inputId}
         isMulti
         isDisabled={disabled}
+        required={required}
         options={options}
         value={selected}
         onChange={(picked) => onChange(picked.map((option) => option.value))}

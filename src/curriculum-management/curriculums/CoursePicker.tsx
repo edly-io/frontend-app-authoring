@@ -30,6 +30,8 @@ interface CoursePickerProps {
   error?: string;
   /** Focus the search input when the picker mounts (e.g. after "Change"). */
   autoFocus?: boolean;
+  /** Tell assistive tech a course must be picked (the section heading shows the asterisk). */
+  required?: boolean;
   onSelect: (course: CourseSearchResult) => void;
 }
 
@@ -43,6 +45,7 @@ const CoursePicker = ({
   help,
   error,
   autoFocus = false,
+  required = false,
   onSelect,
 }: CoursePickerProps) => {
   const intl = useIntl();
@@ -85,6 +88,7 @@ const CoursePicker = ({
       <Form.Control
         ref={inputRef}
         type="search"
+        aria-required={required}
         autoComplete="off"
         value={input}
         placeholder={intl.formatMessage(messages.courseSearchPlaceholder)}

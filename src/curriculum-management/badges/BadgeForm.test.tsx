@@ -61,9 +61,9 @@ describe('<BadgeForm />', () => {
     axiosMock.onPost(apiUrls.badges()).reply(201, rawBadges[3]);
     expect(screen.getByRole('heading', { name: 'New badge' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Learning path badge' })).toBeChecked();
-    await user.type(screen.getByLabelText('Title'), 'Holiday rush ready');
+    await user.type(screen.getByLabelText('Title *'), 'Holiday rush ready');
     expect(screen.getByText('18 / 50')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Description'), 'Seasonal.');
+    await user.type(screen.getByLabelText('Description *'), 'Seasonal.');
     expect(screen.getByText('9 / 500')).toBeInTheDocument();
     const png = new File(['png'], 'badge.png', { type: 'image/png' });
     await user.upload(fileInput(), png);
@@ -101,8 +101,8 @@ describe('<BadgeForm />', () => {
   };
 
   const fillAndCreate = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.type(screen.getByLabelText('Title'), 'Holiday rush ready');
-    await user.type(screen.getByLabelText('Description'), 'Seasonal.');
+    await user.type(screen.getByLabelText('Title *'), 'Holiday rush ready');
+    await user.type(screen.getByLabelText('Description *'), 'Seasonal.');
     await user.click(screen.getByRole('button', { name: 'Create' }));
   };
 
@@ -138,10 +138,10 @@ describe('<BadgeForm />', () => {
 
   it('a failed save moves focus to the first invalid field', async () => {
     const { user } = setup();
-    await user.type(screen.getByLabelText('Title'), 'Retained badge');
+    await user.type(screen.getByLabelText('Title *'), 'Retained badge');
     await user.click(screen.getByRole('button', { name: 'Create' }));
     await screen.findByText('Enter a description.');
-    await waitFor(() => expect(screen.getByLabelText('Description')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText('Description *')).toHaveFocus());
   });
 
   it('edits: shows the UUID, removes the image with remove_image=true', async () => {
@@ -168,8 +168,8 @@ describe('<BadgeForm />', () => {
     expect(screen.queryByLabelText('Add a course')).not.toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Course badge' }));
     expect(screen.getByText('No courses yet')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Title'), 'Airport pro');
-    await user.type(screen.getByLabelText('Description'), 'Airport courses.');
+    await user.type(screen.getByLabelText('Title *'), 'Airport pro');
+    await user.type(screen.getByLabelText('Description *'), 'Airport courses.');
     await user.type(screen.getByLabelText('Add a course'), 'DRV');
     await user.click(await screen.findByRole('button', { name: 'Add Getting started' }));
     expect(screen.getByRole('button', { name: 'Remove Getting started' })).toBeInTheDocument();

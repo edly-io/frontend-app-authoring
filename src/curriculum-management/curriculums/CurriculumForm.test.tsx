@@ -94,7 +94,7 @@ describe('<CurriculumForm />', () => {
 
   it('asks for a type when saving without one', async () => {
     const { axiosMock, user } = setup();
-    await user.type(screen.getByLabelText('Title'), 'Night driving');
+    await user.type(screen.getByLabelText('Title *'), 'Night driving');
     await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Choose Learning path or Course.')).toBeInTheDocument();
     expect(axiosMock.history.post).toHaveLength(0);
@@ -111,7 +111,7 @@ describe('<CurriculumForm />', () => {
     axiosMock.onPost(apiUrls.curriculums()).reply(201, rawCurriculums[0]);
     expect(screen.getByRole('heading', { name: 'New learning path' })).toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Title'), 'New driver essentials');
+    await user.type(screen.getByLabelText('Title *'), 'New driver essentials');
     await search(user, 'Add a course', 'DRV');
     await user.click(await screen.findByRole('button', { name: 'Add Getting started' }));
     await search(user, 'Add a course', 'DRV');
@@ -143,12 +143,12 @@ describe('<CurriculumForm />', () => {
 
   it('suggests the learning path ID from the title until it is edited, and refuses a bad one', async () => {
     const { axiosMock, user } = setup();
-    await user.type(screen.getByLabelText('Title'), 'Road safety: night & day');
-    expect(screen.getByLabelText('Learning path ID')).toHaveValue('road-safety-night-day');
-    await user.clear(screen.getByLabelText('Learning path ID'));
-    await user.type(screen.getByLabelText('Learning path ID'), 'Road Safety');
-    await user.type(screen.getByLabelText('Title'), '!');
-    expect(screen.getByLabelText('Learning path ID')).toHaveValue('Road Safety');
+    await user.type(screen.getByLabelText('Title *'), 'Road safety: night & day');
+    expect(screen.getByLabelText('Learning path ID *')).toHaveValue('road-safety-night-day');
+    await user.clear(screen.getByLabelText('Learning path ID *'));
+    await user.type(screen.getByLabelText('Learning path ID *'), 'Road Safety');
+    await user.type(screen.getByLabelText('Title *'), '!');
+    expect(screen.getByLabelText('Learning path ID *')).toHaveValue('Road Safety');
     await user.click(screen.getByRole('button', { name: 'Create' }));
     expect(await screen.findByText(/Use 1 to 64 lowercase letters/)).toBeInTheDocument();
     expect(axiosMock.history.post).toHaveLength(0);
@@ -253,7 +253,7 @@ describe('<CurriculumForm />', () => {
     const { axiosMock, onClose, user } = setup();
     await pickType(user, 'Learning path');
     axiosMock.onPost(apiUrls.curriculums()).reply(201, rawCurriculums[0]);
-    await user.type(screen.getByLabelText('Title'), 'Night driving');
+    await user.type(screen.getByLabelText('Title *'), 'Night driving');
     await search(user, 'Add a course', 'DRV');
     await user.click(await screen.findByRole('button', { name: 'Add Getting started' }));
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -267,7 +267,7 @@ describe('<CurriculumForm />', () => {
     const { axiosMock, onClose, user } = setup();
     axiosMock.onPost(apiUrls.curriculums()).reply(201, rawCurriculums[0]);
     await user.click(screen.getByRole('radio', { name: 'Course' }));
-    await user.type(screen.getByLabelText('Title'), 'Airport pickups');
+    await user.type(screen.getByLabelText('Title *'), 'Airport pickups');
     await search(user, 'Add a course', 'DRV');
     await user.click(await screen.findByRole('button', { name: 'Add Getting started' }));
     expect(screen.queryByLabelText('Add a course')).not.toBeInTheDocument();
@@ -307,9 +307,9 @@ describe('<CurriculumForm />', () => {
 
   it('counts title and description characters and caps them at 50 and 500', async () => {
     const { user } = setup();
-    expect(screen.getByLabelText('Title')).toHaveAttribute('maxlength', '50');
+    expect(screen.getByLabelText('Title *')).toHaveAttribute('maxlength', '50');
     expect(screen.getByLabelText('Description (optional)')).toHaveAttribute('maxlength', '500');
-    await user.type(screen.getByLabelText('Title'), 'Driver basics');
+    await user.type(screen.getByLabelText('Title *'), 'Driver basics');
     expect(screen.getByText('13 / 50')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Description (optional)'), 'Short.');
     expect(screen.getByText('6 / 500')).toBeInTheDocument();
@@ -326,7 +326,7 @@ describe('<CurriculumForm />', () => {
   it('moves focus to the first invalid field after a failed save', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Create' }));
-    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveFocus());
+    await waitFor(() => expect(screen.getByLabelText('Title *')).toHaveFocus());
   });
 
   it('edits: keeps a deleted course row, PUTs, and maps a server 400 onto fields, rows and the form', async () => {
@@ -442,7 +442,7 @@ describe('<CurriculumForm />', () => {
       onDirtyChange,
       user,
     } = setup({ curriculum });
-    await user.type(screen.getByLabelText('Title'), '!');
+    await user.type(screen.getByLabelText('Title *'), '!');
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
