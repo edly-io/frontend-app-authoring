@@ -38,6 +38,7 @@ import messages from '../messages';
 import CopyIdButton from '../CopyIdButton';
 import MultiSelect from '../MultiSelect';
 import CoursePicker from '../curriculums/CoursePicker';
+import RequiredMark from '@src/generic/RequiredMark';
 
 const FORM_ID = 'deep-link-form';
 
@@ -193,8 +194,17 @@ const DeepLinkForm = ({
 
                   <FormSection>
                     <Form.Group controlId="deep-link-title" isInvalid={!!errorFor('title')}>
-                      <Form.Label>{intl.formatMessage(messages.linkNameLabel)}</Form.Label>
-                      <Form.Control name="title" value={values.title} onChange={handleChange} onBlur={handleBlur} />
+                      <Form.Label>
+                        {intl.formatMessage(messages.linkNameLabel)}
+                        <RequiredMark />
+                      </Form.Label>
+                      <Form.Control
+                        aria-required
+                        name="title"
+                        value={values.title}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
                       <Form.Text>{intl.formatMessage(messages.linkNameHelp)}</Form.Text>
                       {errorFor('title') && (
                         <Form.Control.Feedback type="invalid" hasIcon={false}>
@@ -221,9 +231,10 @@ const DeepLinkForm = ({
                     </Form.Group>
                   </FormSection>
 
-                  <FormSection title={step(1, messages.destinationLabel)}>
+                  <FormSection title={step(1, messages.destinationLabel)} required>
                     <Form.Group controlId="deep-link-target" isInvalid={!!errorFor('target')} className="mb-0">
                       <Form.RadioSet
+                        aria-required
                         name="target"
                         value={values.target}
                         onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
@@ -247,7 +258,11 @@ const DeepLinkForm = ({
                     </Form.Group>
                   </FormSection>
 
-                  <FormSection title={step(2, messages.courseLabel)} help={intl.formatMessage(messages.stepCourseHelp)}>
+                  <FormSection
+                    title={step(2, messages.courseLabel)}
+                    required={values.target === 'course'}
+                    help={intl.formatMessage(messages.stepCourseHelp)}
+                  >
                     {values.course && (
                       <div className="d-flex align-items-center border rounded px-3 py-2 bg-white">
                         <span className="flex-grow-1 mr-2 text-break curriculum-management-min-width-0">
@@ -266,6 +281,7 @@ const DeepLinkForm = ({
                     {!values.course && (
                       <CoursePicker
                         id="deep-link-course-search"
+                        required={values.target === 'course'}
                         label={intl.formatMessage(messages.courseSearchLabel)}
                         excludedCourseIds={[]}
                         error={errorFor('course')}
@@ -277,6 +293,7 @@ const DeepLinkForm = ({
 
                   <FormSection
                     title={step(3, messages.learningPathsLabel)}
+                    required={values.target === 'path'}
                     help={intl.formatMessage(
                       values.target === 'path' ? messages.learningPathsHelp : messages.assignPathsHelp,
                     )}
@@ -296,6 +313,7 @@ const DeepLinkForm = ({
                           <Form.Label className="sr-only">{intl.formatMessage(messages.learningPathsLabel)}</Form.Label>
                           <MultiSelect
                             inputId="deep-link-learning-paths"
+                            required={values.target === 'path'}
                             options={paths.map((curriculum) => ({
                               value: curriculum.slug,
                               label: `${curriculum.title} (${curriculum.slug})`,

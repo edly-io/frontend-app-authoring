@@ -27,6 +27,7 @@ import messages from '../messages';
 import FormSection from '../FormSection';
 import CourseOrderList from '../curriculums/CourseOrderList';
 import CoursePicker from '../curriculums/CoursePicker';
+import RequiredMark from '@src/generic/RequiredMark';
 
 const FORM_ID = 'course-group-form';
 
@@ -155,8 +156,17 @@ const CourseGroupForm = ({
 
                   <FormSection>
                     <Form.Group controlId="course-group-title" isInvalid={!!errorFor('title')}>
-                      <Form.Label>{intl.formatMessage(messages.groupNameLabel)}</Form.Label>
-                      <Form.Control name="title" value={values.title} onChange={handleChange} onBlur={handleBlur} />
+                      <Form.Label>
+                        {intl.formatMessage(messages.groupNameLabel)}
+                        <RequiredMark />
+                      </Form.Label>
+                      <Form.Control
+                        aria-required
+                        name="title"
+                        value={values.title}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
                       {errorFor('title') && (
                         <Form.Control.Feedback type="invalid" hasIcon={false}>
                           {errorFor('title')}
@@ -164,8 +174,9 @@ const CourseGroupForm = ({
                       )}
                     </Form.Group>
                     <Form.Group controlId="course-group-slug" isInvalid={!!errorFor('slug')}>
-                      <Form.Label>{intl.formatMessage(messages.groupIdLabel)}</Form.Label>
+                      <Form.Label>{intl.formatMessage(messages.groupIdLabel)}{!group && <RequiredMark />}</Form.Label>
                       <Form.Control
+                        aria-required={!group}
                         name="slug"
                         value={values.slug}
                         onChange={handleChange}

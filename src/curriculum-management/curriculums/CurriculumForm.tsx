@@ -49,6 +49,7 @@ import FormSection from '../FormSection';
 import CourseOrderList from './CourseOrderList';
 import BadgeSlotSelect from './BadgeSlotSelect';
 import CoursePicker from './CoursePicker';
+import RequiredMark from '@src/generic/RequiredMark';
 
 const KC_ERROR_ID = 'curriculum-knowledge-check-error';
 const FORM_ID = 'curriculum-form';
@@ -243,8 +244,12 @@ const CurriculumForm = ({
 
                   <FormSection>
                     <Form.Group controlId="curriculum-title" isInvalid={!!errorFor('title')}>
-                      <Form.Label>{intl.formatMessage(messages.titleLabel)}</Form.Label>
+                      <Form.Label>
+                        {intl.formatMessage(messages.titleLabel)}
+                        <RequiredMark />
+                      </Form.Label>
                       <Form.Control
+                        aria-required
                         name="title"
                         value={values.title}
                         maxLength={CURRICULUM_TITLE_MAX}
@@ -269,8 +274,12 @@ const CurriculumForm = ({
                       )}
                     </Form.Group>
                     <Form.Group controlId="curriculum-slug" isInvalid={!!errorFor('slug')}>
-                      <Form.Label>{intl.formatMessage(messages.pathIdLabel)}</Form.Label>
+                      <Form.Label>
+                        {intl.formatMessage(messages.pathIdLabel)}
+                        {!curriculum && <RequiredMark />}
+                      </Form.Label>
                       <Form.Control
+                        aria-required={!curriculum}
                         name="slug"
                         value={values.slug}
                         onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
@@ -318,9 +327,12 @@ const CurriculumForm = ({
 
                   <FormSection>
                     <Form.Group isInvalid={!!errorFor('kind')}>
-                      <Form.Label>{intl.formatMessage(messages.curriculumKindLabel)}</Form.Label>
+                      <Form.Label>
+                        {intl.formatMessage(messages.curriculumKindLabel)}
+                        <RequiredMark />
+                      </Form.Label>
                       {/* Stacked, like the badge form's type choice: inline put the label in front of the first option. */}
-                      <Form.RadioSet name="kind" value={values.kind} onChange={handleChange}>
+                      <Form.RadioSet aria-required name="kind" value={values.kind} onChange={handleChange}>
                         {/* Fixed once saved, like the path ID: switching would drop or strand the Complete badge. */}
                         <Form.Radio
                           value="learning_path"
@@ -353,10 +365,12 @@ const CurriculumForm = ({
                         )}
                         help={intl.formatMessage(isCourse ? messages.courseSectionHelp : messages.coursesSectionHelp)}
                         boxed
+                        required
                       >
                         {!(values.kind === 'course' && values.courses.length >= 1) && (
                           <CoursePicker
                             id="curriculum-course-search"
+                            required={values.courses.length === 0}
                             label={intl.formatMessage(messages.addCourseLabel)}
                             excludedCourseIds={values.knowledgeCheck
                               ? [values.knowledgeCheck.id, ...otherKcIds]

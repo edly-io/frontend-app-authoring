@@ -37,6 +37,7 @@ import { CreateContentLibraryArgs } from './data/api';
 import { useCreateLibraryV2, useCreateLibraryRestore, useGetLibraryRestoreStatus } from './data/apiHooks';
 import { DROPZONE_ACCEPT_TYPES, LibraryRestoreStatus, VALID_ARCHIVE_EXTENSIONS } from './data/restoreConstants';
 import messages from './messages';
+import RequiredMark from '@src/generic/RequiredMark';
 
 /**
  * Renders the form and logic to create a new library.
@@ -322,7 +323,13 @@ export const CreateLibrary = ({
             <Form onSubmit={formikProps.handleSubmit}>
               <FormikControl
                 name="title"
-                label={<Form.Label>{intl.formatMessage(messages.titleLabel)}</Form.Label>}
+                aria-required
+                label={
+                  <Form.Label>
+                    {intl.formatMessage(messages.titleLabel)}
+                    <RequiredMark />
+                  </Form.Label>
+                }
                 value={formikProps.values.title}
                 placeholder={intl.formatMessage(messages.titlePlaceholder)}
                 help={intl.formatMessage(messages.titleHelp)}
@@ -330,9 +337,13 @@ export const CreateLibrary = ({
                 controlClasses="pb-2"
               />
               <Form.Group>
-                <Form.Label>{intl.formatMessage(messages.orgLabel)}</Form.Label>
+                <Form.Label>
+                  {intl.formatMessage(messages.orgLabel)}
+                  <RequiredMark />
+                </Form.Label>
                 <Form.Autosuggest
                   name="org"
+                  aria-required
                   isLoading={isOrganizationListLoading}
                   onChange={(event) =>
                     formikProps.setFieldValue(
@@ -352,7 +363,13 @@ export const CreateLibrary = ({
               </Form.Group>
               <FormikControl
                 name="slug"
-                label={<Form.Label>{intl.formatMessage(messages.slugLabel)}</Form.Label>}
+                aria-required
+                label={
+                  <Form.Label>
+                    {intl.formatMessage(messages.slugLabel)}
+                    <RequiredMark />
+                  </Form.Label>
+                }
                 value={formikProps.values.slug}
                 placeholder={intl.formatMessage(messages.slugPlaceholder)}
                 help={intl.formatMessage(messages.slugHelp)}
