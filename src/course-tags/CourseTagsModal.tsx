@@ -15,6 +15,7 @@ import {
   useCourseTags,
   useUnassignTag,
 } from './data/apiHooks';
+import TruncatedName from '../course-categories/TruncatedName';
 import messages from './messages';
 import TagTypeahead from './TagTypeahead';
 import {
@@ -145,7 +146,7 @@ const CourseTagsBody = ({ courseId }: CourseTagsBodyProps) => {
                     });
                   }}
                 >
-                  <span className="text-truncate" title={name}>{name}</span>
+                  <TruncatedName name={name} id={`course-tag-chip-${id}`} />
                 </Chip>
               </li>
             ))}

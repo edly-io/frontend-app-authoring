@@ -16,12 +16,16 @@
     }
   }
 
-  // A chip never grows past its row; its label then truncates long names with an ellipsis.
+  // A chip is as wide as its name and only truncates when the name is wider than the row. The cap sits on
+  // the <li> (sized against the list) and the chip shrinks as a flex item: a percentage max-width on the
+  // chip would resolve against the shrink-to-fit <li> and cut even short names (UBER-528, UBER-529).
   .course-tags-chip-item {
+    display: flex;
+    min-width: 0;
     max-width: 100%;
 
     .pgn__chip {
-      max-width: calc(100% - 2 * var(--pgn-spacing-chip-margin-base));
+      min-width: 0;
     }
 
     .pgn__chip__label {
