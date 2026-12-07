@@ -34,7 +34,7 @@ describe('<CurriculumCard />', () => {
     );
     expect(screen.getByText('No knowledge check')).toBeInTheDocument();
     expect(screen.queryByText(/Knowledge check after/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Opens \d+ days after/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Opens \d+ days? after/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Pass mark/)).not.toBeInTheDocument();
     expect(screen.queryByText('No time limit')).not.toBeInTheDocument();
   });
@@ -72,6 +72,23 @@ describe('<CurriculumCard />', () => {
     expect(screen.getByText('Courses')).toBeInTheDocument();
     expect(screen.getByText('Opens 30 days after Complete')).toBeInTheDocument();
     expect(within(screen.getByTestId('slot-complete')).getByText('Road ready')).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, 'Knowledge check after 1 day', 'Opens 1 day after Complete'],
+    [2, 'Knowledge check after 2 days', 'Opens 2 days after Complete'],
+    [200, 'Knowledge check after 200 days', 'Opens 200 days after Complete'],
+  ])('pluralises a %s-day delay', async (days, chip, opens) => {
+    initializeMocks();
+    render(
+      <CurriculumCard
+        curriculum={{ ...curriculum, knowledgeCheckDelayDays: days }}
+        defaultExpanded
+        onEdit={jest.fn()}
+      />,
+    );
+    expect(screen.getByText(chip)).toBeInTheDocument();
+    expect(screen.getByText(opens)).toBeInTheDocument();
   });
 
   it('shows the knowledge check settings, and "No time limit" when none is set', () => {

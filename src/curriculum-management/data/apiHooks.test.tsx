@@ -23,13 +23,35 @@ import {
   useCourseGroups,
 } from './apiHooks';
 
+const BOUNDS = { min: 1, max: 365 };
+
 describe('curriculum-management apiHooks', () => {
   it('status: the flag comes from the API', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(apiUrls.status()).reply(200, rawStatus(true));
     const { result } = renderHook(() => useCurriculumManagementStatus(), { wrapper: makeWrapper() });
-    expect(result.current).toEqual({ enabled: false, isPending: true, isConnectionError: false });
-    await waitFor(() => expect(result.current).toEqual({ enabled: true, isPending: false, isConnectionError: false }));
+    expect(result.current).toEqual({
+      enabled: false,
+      kcDelayBounds: BOUNDS,
+      isPending: true,
+      isConnectionError: false,
+    });
+    await waitFor(() =>
+      expect(result.current).toEqual({
+        enabled: true,
+        kcDelayBounds: BOUNDS,
+        isPending: false,
+        isConnectionError: false,
+      })
+    );
+  });
+
+  it('status: kcDelayBounds come from the API when it sends a range', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.status()).reply(200, rawStatus(true, { min: 5, max: 60 }));
+    const { result } = renderHook(() => useCurriculumManagementStatus(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(result.current.isPending).toBe(false));
+    expect(result.current.kcDelayBounds).toEqual({ min: 5, max: 60 });
   });
 
   it.each([403, 404])('status: an HTTP %s is treated as disabled, without retrying', async (code) => {
@@ -37,7 +59,12 @@ describe('curriculum-management apiHooks', () => {
     axiosMock.onGet(apiUrls.status()).reply(code);
     const { result } = renderHook(() => useCurriculumManagementStatus(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.isPending).toBe(false));
-    expect(result.current).toEqual({ enabled: false, isPending: false, isConnectionError: false });
+    expect(result.current).toEqual({
+      enabled: false,
+      kcDelayBounds: BOUNDS,
+      isPending: false,
+      isConnectionError: false,
+    });
     expect(axiosMock.history.get.filter((r) => r.url === apiUrls.status())).toHaveLength(1);
   });
 
@@ -51,7 +78,12 @@ describe('curriculum-management apiHooks', () => {
         await jest.advanceTimersByTimeAsync(10000);
       });
       await waitFor(() => expect(result.current.isPending).toBe(false));
-      expect(result.current).toEqual({ enabled: false, isPending: false, isConnectionError: true });
+      expect(result.current).toEqual({
+        enabled: false,
+        kcDelayBounds: BOUNDS,
+        isPending: false,
+        isConnectionError: true,
+      });
       expect(axiosMock.history.get.filter((r) => r.url === apiUrls.status())).toHaveLength(4);
     } finally {
       jest.useRealTimers();

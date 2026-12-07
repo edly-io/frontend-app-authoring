@@ -1,7 +1,7 @@
 import { camelCaseObject, getConfig } from '@edx/frontend-platform';
 import { getAuthenticatedHttpClient } from '@edx/frontend-platform/auth';
 
-import { PAGE_SIZE } from '../constants';
+import { KC_DELAY_DAYS_FALLBACK, PAGE_SIZE } from '../constants';
 import type {
   Badge,
   BadgeWriteData,
@@ -13,6 +13,7 @@ import type {
   DeepLink,
   DeepLinkWriteData,
   DeepLinksConfig,
+  DelayBounds,
   ManagementStatus,
   Paginated,
   TestLink,
@@ -70,9 +71,22 @@ export async function getAllPages<T>(urlForPage: (pageNumber: number) => string)
   return camelCaseObject([...first.results, ...rest.flat()]) as T[];
 }
 
+/** The `status/` delay range, or the fallback when it is missing or invalid (an older backend). */
+const toDelayBounds = (raw?: { min?: unknown; max?: unknown; } | null): DelayBounds => {
+  const min = raw?.min;
+  const max = raw?.max;
+  if (
+    typeof min === 'number' && typeof max === 'number' && Number.isInteger(min) && Number.isInteger(max)
+    && min <= max
+  ) {
+    return { min, max };
+  }
+  return KC_DELAY_DAYS_FALLBACK;
+};
+
 export async function getStatus(): Promise<ManagementStatus> {
   const { data } = await getAuthenticatedHttpClient().get(apiUrls.status());
-  return { enabled: !!data.enabled };
+  return { enabled: !!data.enabled, knowledgeCheckDelayDays: toDelayBounds(data.knowledge_check_delay_days) };
 }
 
 export const getAllCurriculums = () => getAllPages<Curriculum>(apiUrls.curriculumsPage);

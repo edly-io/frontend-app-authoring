@@ -35,7 +35,34 @@ describe('curriculum-management api', () => {
 
   it('getStatus returns whether the feature is enabled', async () => {
     axiosMock.onGet(apiUrls.status()).reply(200, rawStatus(false));
-    await expect(api.getStatus()).resolves.toEqual({ enabled: false });
+    await expect(api.getStatus()).resolves.toEqual({ enabled: false, knowledgeCheckDelayDays: { min: 1, max: 365 } });
+  });
+
+  it('getStatus maps the delay bounds from status/', async () => {
+    axiosMock.onGet(apiUrls.status()).reply(200, rawStatus(true, { min: 5, max: 60 }));
+    await expect(api.getStatus()).resolves.toEqual({ enabled: true, knowledgeCheckDelayDays: { min: 5, max: 60 } });
+  });
+
+  it('getStatus accepts a single-value range', async () => {
+    axiosMock.onGet(apiUrls.status()).reply(200, rawStatus(true, { min: 7, max: 7 }));
+    await expect(api.getStatus()).resolves.toMatchObject({ knowledgeCheckDelayDays: { min: 7, max: 7 } });
+  });
+
+  it('getStatus falls back to 1-365 when the delay range is missing (an older backend)', async () => {
+    axiosMock.onGet(apiUrls.status()).reply(200, { enabled: true });
+    await expect(api.getStatus()).resolves.toEqual({ enabled: true, knowledgeCheckDelayDays: { min: 1, max: 365 } });
+  });
+
+  it.each([
+    ['min above max', { min: 60, max: 5 }],
+    ['non-integers', { min: 1.5, max: 10 }],
+    ['strings', { min: '5', max: '60' }],
+    ['nulls', { min: null, max: null }],
+    ['an empty object', {}],
+    ['null', null],
+  ])('getStatus falls back to 1-365 for %s', async (_name, bounds) => {
+    axiosMock.onGet(apiUrls.status()).reply(200, { enabled: true, knowledge_check_delay_days: bounds });
+    await expect(api.getStatus()).resolves.toMatchObject({ knowledgeCheckDelayDays: { min: 1, max: 365 } });
   });
 
   it('getAllCurriculums fetches page 1, then the remaining pages in parallel, and camelCases', async () => {
