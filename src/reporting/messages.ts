@@ -276,8 +276,8 @@ const messages = defineMessages({
   },
   chartScope: {
     id: 'course-authoring.reporting.overview.scope',
-    defaultMessage: '{counted, plural, one {# course} other {# courses}}, {learners, plural, one {# learner} other {# learners}}',
-    description: 'How many courses and learners the course figures cover',
+    defaultMessage: '{counted, plural, one {# course} other {# courses}}, {learners, plural, one {# course enrollment} other {# course enrollments}}',
+    description: 'How many courses and course enrollments the course figures cover. Counts one enrollment per learner per course, so a learner on several courses is counted in each.',
   },
   chartNoData: {
     id: 'course-authoring.reporting.overview.noData',

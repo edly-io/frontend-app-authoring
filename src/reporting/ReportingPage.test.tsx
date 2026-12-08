@@ -360,7 +360,7 @@ describe('<ReportingPage />', () => {
       // Retention draws a second outcome chart on this tab, so both have a "Passed" bar.
       expect(screen.getAllByText('Passed')).toHaveLength(2);
       // The scope lives in each chart's own caption.
-      expect(screen.getByText('2 courses, 8 learners')).toBeInTheDocument();
+      expect(screen.getByText('2 courses, 8 course enrollments')).toBeInTheDocument();
       expect(screen.getByText('6 learners sat the Final check')).toBeInTheDocument();
     });
 
