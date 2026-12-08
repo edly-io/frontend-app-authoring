@@ -20,7 +20,6 @@ import {
   CURRICULUM_IMAGE_MAX_BYTES,
   CURRICULUM_KINDS,
   CURRICULUM_TITLE_MAX,
-  DELAY_OPTIONS,
   GROUP_SLUG_PATTERN,
   PATH_SLUG_MAX,
   SLOT_KEYS,
@@ -29,6 +28,7 @@ import ImageField from '../ImageField';
 import {
   useBadges,
   useCreateCurriculum,
+  useCurriculumManagementStatus,
   useCurriculums,
   useUpdateCurriculum,
 } from '../data/apiHooks';
@@ -79,6 +79,10 @@ const CurriculumForm = ({
   // and a badge another curriculum already uses can't fill one here (one curriculum per badge).
   const { data: allBadges = [] } = useBadges();
   const { data: allCurriculums = [] } = useCurriculums();
+  // The layout loaded the status before rendering this form, so this reads the cache.
+  const { kcDelayBounds } = useCurriculumManagementStatus();
+  // A fresh object literal: formatMessage's values need an index signature, which the DelayBounds interface lacks.
+  const delayRange = { min: kcDelayBounds.min, max: kcDelayBounds.max };
   // A knowledge check course belongs to that one curriculum: it can't be a course or the knowledge check of
   // another. The API refuses both; hiding them here just avoids a failed save.
   const others = allCurriculums.filter((other) => other.uuid !== curriculum?.uuid);
@@ -123,7 +127,14 @@ const CurriculumForm = ({
         const courses = (this.parent.courses ?? []) as { id: string; }[];
         return !value || !courses.some((course) => course.id === (value as unknown as { id: string; }).id);
       }),
-    knowledgeCheckDelayDays: Yup.string().oneOf([...DELAY_OPTIONS]),
+    knowledgeCheckDelayDays: Yup.mixed().when('knowledgeCheck', {
+      is: Boolean,
+      then: wholeNumber()
+        .min(kcDelayBounds.min, intl.formatMessage(messages.delayRange, delayRange))
+        .max(kcDelayBounds.max, intl.formatMessage(messages.delayRange, delayRange))
+        .required(intl.formatMessage(messages.delayRange, delayRange)),
+      otherwise: Yup.mixed(),
+    }),
     knowledgeCheckPassThreshold: Yup.mixed().when('knowledgeCheck', {
       is: Boolean,
       then: wholeNumber()
@@ -156,7 +167,7 @@ const CurriculumForm = ({
   ) => {
     setFormError(null);
     setRowErrors({});
-    const data = toCurriculumWriteData(values);
+    const data = toCurriculumWriteData(values, kcDelayBounds);
     try {
       if (curriculum) {
         await updateCurriculum.mutateAsync({ uuid: curriculum.uuid, data });
@@ -202,7 +213,7 @@ const CurriculumForm = ({
         )}
       </ModalDialog.Header>
       <Formik
-        initialValues={toCurriculumFormValues(curriculum)}
+        initialValues={toCurriculumFormValues(curriculum, kcDelayBounds)}
         validationSchema={validationSchema}
         onSubmit={onSubmit}
       >
@@ -475,20 +486,24 @@ const CurriculumForm = ({
 
                         {values.knowledgeCheck && (
                           <>
-                            <Form.Group isInvalid={!!errorFor('knowledgeCheckDelayDays')}>
+                            <Form.Group
+                              controlId="curriculum-kc-delay-days"
+                              isInvalid={!!errorFor('knowledgeCheckDelayDays')}
+                            >
                               <Form.Label>{intl.formatMessage(messages.delayLabel)}</Form.Label>
-                              <Form.RadioSet
+                              <Form.Control
+                                type="number"
                                 name="knowledgeCheckDelayDays"
                                 value={values.knowledgeCheckDelayDays}
-                                onChange={handleChange}
-                                isInline
-                              >
-                                {DELAY_OPTIONS.map((days) => (
-                                  <Form.Radio key={days} value={days}>
-                                    {intl.formatMessage(messages.delayOption, { days })}
-                                  </Form.Radio>
-                                ))}
-                              </Form.RadioSet>
+                                onChange={(event: ChangeEvent<HTMLInputElement>) => {
+                                  if (event.target.validity.badInput) { return; }
+                                  handleChange(event);
+                                }}
+                                onBlur={handleBlur}
+                                min={kcDelayBounds.min}
+                                max={kcDelayBounds.max}
+                              />
+                              <Form.Text>{intl.formatMessage(messages.delayHelp, delayRange)}</Form.Text>
                               {errorFor('knowledgeCheckDelayDays') && (
                                 <Form.Control.Feedback type="invalid" hasIcon={false}>
                                   {errorFor('knowledgeCheckDelayDays')}

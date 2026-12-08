@@ -149,7 +149,10 @@ export const rawCourses = [
 export const page = <T>(results: T[], count = results.length) => ({ count, next: null, previous: null, results });
 
 /** The `status/` payload (spec §6.4). */
-export const rawStatus = (enabled = true) => ({ enabled });
+export const rawStatus = (enabled = true, bounds = { min: 1, max: 365 }) => ({
+  enabled,
+  knowledge_check_delay_days: bounds,
+});
 
 /** Course groups as the optional-courses Studio API returns them. */
 export const rawCourseGroups = [

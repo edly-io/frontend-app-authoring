@@ -34,7 +34,7 @@ describe('curriculum form mapping', () => {
       { id: 'course-v1:Uber+DRV101+2026_Q4', displayName: 'Getting started', exists: true },
       { id: 'course-v1:Uber+DRV102+2026_Q4', displayName: null, exists: false },
     ]);
-    expect(values.knowledgeCheckDelayDays).toEqual('30');
+    expect(values.knowledgeCheckDelayDays).toEqual(30);
     expect(values.badges).toEqual({
       complete: rawBadges[0].uuid,
       retained: rawBadges[2].uuid,
@@ -112,6 +112,46 @@ describe('curriculum form mapping', () => {
     });
   });
 
+  it.each([7, 15, 45, 200, 365])('keeps a stored %s-day delay when editing and saving', (days) => {
+    const curriculum = { ...(camelCaseObject(rawCurriculums[0]) as Curriculum), knowledgeCheckDelayDays: days };
+    const values = toCurriculumFormValues(curriculum);
+    expect(values.knowledgeCheckDelayDays).toBe(days);
+    expect(toCurriculumWriteData(values).knowledgeCheckDelayDays).toBe(days);
+  });
+
+  it('keeps a stored delay even when it is outside the current bounds (the form shows the error)', () => {
+    const curriculum = { ...(camelCaseObject(rawCurriculums[0]) as Curriculum), knowledgeCheckDelayDays: 200 };
+    expect(toCurriculumFormValues(curriculum, { min: 5, max: 60 }).knowledgeCheckDelayDays).toBe(200);
+  });
+
+  it.each([
+    [{ min: 1, max: 365 }, 30],
+    [{ min: 1, max: 14 }, 14],
+    [{ min: 45, max: 90 }, 45],
+    [{ min: 30, max: 30 }, 30],
+  ])('starts a new form at the default clamped into %j', (bounds, expected) => {
+    expect(toCurriculumFormValues(undefined, bounds).knowledgeCheckDelayDays).toBe(expected);
+  });
+
+  it('starts a new form at 30 with no bounds given (the fallback range)', () => {
+    expect(toCurriculumFormValues().knowledgeCheckDelayDays).toBe(30);
+  });
+
+  it('sends the typed delay as a number when there is a knowledge check', () => {
+    const curriculum = camelCaseObject(rawCurriculums[0]) as Curriculum;
+    const values = { ...toCurriculumFormValues(curriculum), knowledgeCheckDelayDays: '45' as unknown as number };
+    expect(toCurriculumWriteData(values).knowledgeCheckDelayDays).toBe(45);
+  });
+
+  it.each([
+    [{ min: 1, max: 14 }, 14],
+    [{ min: 45, max: 90 }, 45],
+    [{ min: 1, max: 365 }, 30],
+  ])('sends the delay default clamped into %j when there is no knowledge check', (bounds, expected) => {
+    const values = { ...toCurriculumFormValues(undefined, bounds), title: 'T', knowledgeCheckDelayDays: '' as const };
+    expect(toCurriculumWriteData(values, bounds).knowledgeCheckDelayDays).toBe(expected);
+  });
+
   it('gives empty defaults for a new curriculum', () => {
     expect(toCurriculumFormValues()).toEqual({
       slug: '',
@@ -120,7 +160,7 @@ describe('curriculum form mapping', () => {
       description: '',
       courses: [],
       knowledgeCheck: null,
-      knowledgeCheckDelayDays: '30',
+      knowledgeCheckDelayDays: 30,
       knowledgeCheckPassThreshold: 80,
       knowledgeCheckMaxAttempts: 1,
       knowledgeCheckTimeLimit: '',
@@ -156,7 +196,7 @@ describe('mapCurriculumErrors', () => {
         title: ['Too long.'],
         course_ids: { 1: ['Course not found.'] },
         knowledge_check_course_id: ['Must not be a curriculum course.'],
-        knowledge_check_delay_days: ['"7" is not a valid choice.'],
+        knowledge_check_delay_days: ['Ensure this value is between 1 and 365.'],
         knowledge_check_pass_threshold: ['Ensure this value is less than or equal to 100.'],
         knowledge_check_max_attempts: ['Ensure this value is greater than or equal to 1.'],
         knowledge_check_time_limit: ['A valid integer is required.'],
@@ -168,7 +208,7 @@ describe('mapCurriculumErrors', () => {
       fieldErrors: {
         title: 'Too long.',
         knowledgeCheck: 'Must not be a curriculum course.',
-        knowledgeCheckDelayDays: '"7" is not a valid choice.',
+        knowledgeCheckDelayDays: 'Ensure this value is between 1 and 365.',
         knowledgeCheckPassThreshold: 'Ensure this value is less than or equal to 100.',
         knowledgeCheckMaxAttempts: 'Ensure this value is greater than or equal to 1.',
         knowledgeCheckTimeLimit: 'A valid integer is required.',

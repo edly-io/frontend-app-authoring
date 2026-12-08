@@ -5,6 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
+import { KC_DELAY_DAYS_FALLBACK } from '../constants';
 import type {
   BadgeWriteData,
   CourseGroupWriteData,
@@ -32,6 +33,7 @@ export const curriculumQueryKeys = {
  * (to show the tab), so it is fetched once per session. Any error counts as disabled; a 4xx (e.g. 404
  * when the plugin isn't installed) is final, while a network error or 5xx is retried and reported
  * as `isConnectionError`, so the page can tell "unavailable" apart from "doesn't exist".
+ * `kcDelayBounds` is the knowledge-check delay range, `KC_DELAY_DAYS_FALLBACK` while pending or on error.
  */
 export const useCurriculumManagementStatus = () => {
   const { data, isPending, isError, error } = useQuery({
@@ -43,6 +45,7 @@ export const useCurriculumManagementStatus = () => {
   });
   return {
     enabled: data?.enabled ?? false,
+    kcDelayBounds: data?.knowledgeCheckDelayDays ?? KC_DELAY_DAYS_FALLBACK,
     isPending,
     isConnectionError: isError && !isClientError(error),
   };

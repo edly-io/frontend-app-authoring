@@ -3,7 +3,13 @@ import type { FormikErrors } from 'formik';
 import type { MessageDescriptor } from 'react-intl';
 import { getConfig } from '@edx/frontend-platform';
 
-import { KC_MAX_ATTEMPTS_DEFAULT, KC_PASS_THRESHOLD_DEFAULT, SLOT_KEYS } from './constants';
+import {
+  clampDelayDefault,
+  KC_DELAY_DAYS_FALLBACK,
+  KC_MAX_ATTEMPTS_DEFAULT,
+  KC_PASS_THRESHOLD_DEFAULT,
+  SLOT_KEYS,
+} from './constants';
 import type { CourseItem } from './curriculums/CourseOrderList';
 import messages from './messages';
 import type {
@@ -15,6 +21,7 @@ import type {
   CurriculumWriteData,
   DeepLink,
   DeepLinkWriteData,
+  DelayBounds,
   LaunchTarget,
   PickedCourse,
   SlotKey,
@@ -69,11 +76,12 @@ export interface CurriculumFormValues {
   courses: CourseItem[];
   /** Optional (UBER-351): null means no knowledge check. */
   knowledgeCheck: CourseItem | null;
-  knowledgeCheckDelayDays: '15' | '30';
   /*
    * Number inputs: Formik stores a number once edited, or '' when the input is empty.
-   * The pass mark (1–100) and attempts (1 or more) are required; '' on the optional time limit means "no limit".
+   * The delay (within the `status/` bounds), pass mark (1–100) and attempts (1 or more) are required;
+   * '' on the optional time limit means "no limit".
    */
+  knowledgeCheckDelayDays: number | '';
   knowledgeCheckPassThreshold: number | '';
   knowledgeCheckMaxAttempts: number | '';
   knowledgeCheckTimeLimit: number | '';
@@ -81,7 +89,11 @@ export interface CurriculumFormValues {
   badges: Record<SlotKey, string>;
 }
 
-export const toCurriculumFormValues = (curriculum?: Curriculum): CurriculumFormValues => {
+/** `bounds` is the `status/` delay range; a new learning path's delay starts at the default clamped into it. */
+export const toCurriculumFormValues = (
+  curriculum?: Curriculum,
+  bounds: DelayBounds = KC_DELAY_DAYS_FALLBACK,
+): CurriculumFormValues => {
   if (!curriculum) {
     return {
       slug: '',
@@ -92,7 +104,7 @@ export const toCurriculumFormValues = (curriculum?: Curriculum): CurriculumFormV
       removeImage: false,
       courses: [],
       knowledgeCheck: null,
-      knowledgeCheckDelayDays: '30',
+      knowledgeCheckDelayDays: clampDelayDefault(bounds),
       knowledgeCheckPassThreshold: KC_PASS_THRESHOLD_DEFAULT,
       knowledgeCheckMaxAttempts: KC_MAX_ATTEMPTS_DEFAULT,
       knowledgeCheckTimeLimit: '',
@@ -116,7 +128,8 @@ export const toCurriculumFormValues = (curriculum?: Curriculum): CurriculumFormV
       displayName: curriculum.knowledgeCheck.displayName,
       exists: curriculum.knowledgeCheck.exists,
     },
-    knowledgeCheckDelayDays: String(curriculum.knowledgeCheckDelayDays) === '15' ? '15' : '30',
+    // Kept as stored, even outside the current bounds: the form then shows the range error until it is fixed.
+    knowledgeCheckDelayDays: curriculum.knowledgeCheckDelayDays,
     // The backend always sends these (its migration backfills the defaults); the fallback only covers an LMS
     // that doesn't have the settings yet, so the form still opens with the values the backend would apply.
     knowledgeCheckPassThreshold: curriculum.knowledgeCheckPassThreshold ?? KC_PASS_THRESHOLD_DEFAULT,
@@ -132,7 +145,11 @@ export const toCurriculumFormValues = (curriculum?: Curriculum): CurriculumFormV
 /** An optional number input: '' (empty) is null. */
 const optionalNumber = (value: number | ''): number | null => (value === '' ? null : Number(value));
 
-export const toCurriculumWriteData = (values: CurriculumFormValues): CurriculumWriteData => ({
+/** `bounds` is the `status/` delay range, used for the delay sent when there is no knowledge check. */
+export const toCurriculumWriteData = (
+  values: CurriculumFormValues,
+  bounds: DelayBounds = KC_DELAY_DAYS_FALLBACK,
+): CurriculumWriteData => ({
   slug: values.slug.trim(),
   title: values.title.trim(),
   description: values.description.trim(),
@@ -142,9 +159,10 @@ export const toCurriculumWriteData = (values: CurriculumFormValues): CurriculumW
   // The schema requires a type, so '' never reaches here.
   kind: values.kind || 'learning_path',
   knowledgeCheckCourseId: values.knowledgeCheck?.id ?? null,
-  knowledgeCheckDelayDays: Number(values.knowledgeCheckDelayDays),
-  // With a knowledge check the schema requires the pass mark and attempts, so '' never reaches here for them.
-  // Without one its settings are hidden and unvalidated: send the backend defaults instead (UBER-351).
+  // With a knowledge check the schema requires the delay, pass mark and attempts, so '' never reaches here for them.
+  // Without one its settings are hidden and unvalidated: send the backend defaults instead (UBER-351); the delay's
+  // is clamped into the bounds, which the backend checks even without a knowledge check.
+  knowledgeCheckDelayDays: values.knowledgeCheck ? Number(values.knowledgeCheckDelayDays) : clampDelayDefault(bounds),
   knowledgeCheckPassThreshold: values.knowledgeCheck
     ? Number(values.knowledgeCheckPassThreshold)
     : KC_PASS_THRESHOLD_DEFAULT,

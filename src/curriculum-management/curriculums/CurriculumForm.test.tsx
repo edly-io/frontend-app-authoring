@@ -121,7 +121,8 @@ describe('<CurriculumForm />', () => {
     // Curriculum courses are not offered as the knowledge check.
     expect(screen.queryByRole('button', { name: 'Add Getting started' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'Add Essentials check' }));
-    await user.click(screen.getByLabelText('15 days'));
+    await user.clear(screen.getByLabelText('Opens after the learner earns Complete (days)'));
+    await user.type(screen.getByLabelText('Opens after the learner earns Complete (days)'), '15');
     await chooseBadge(user, 'Complete', rawBadges[1].title);
 
     await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -289,7 +290,7 @@ describe('<CurriculumForm />', () => {
   it('hides the knowledge check settings until a knowledge check is picked', () => {
     setup();
     expect(screen.queryByLabelText('Pass mark (%)')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('15 days')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Opens after the learner earns Complete (days)')).not.toBeInTheDocument();
   });
 
   it('has no Retained slot, and sends no Retained badge once the knowledge check is removed', async () => {

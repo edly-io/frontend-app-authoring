@@ -5,9 +5,17 @@ export type BadgeKind = 'curriculum' | 'course';
 /** Which Studio page a ManagementPageLayout renders. */
 export type ManagementSection = 'curriculums' | 'badges' | 'courseGroups' | 'deepLinks';
 
-/** `status/`: the flag evaluated for the current user (spec §6.4). */
+/** Inclusive range of days a knowledge check's activation delay may take. */
+export interface DelayBounds {
+  min: number;
+  max: number;
+}
+
+/** `status/`: the flag evaluated for the current user (spec §6.4), and the backend's delay range. */
 export interface ManagementStatus {
   enabled: boolean;
+  /** UBER_KC_DELAY_DAYS_MIN/MAX; `KC_DELAY_DAYS_FALLBACK` when the backend doesn't send a valid range. */
+  knowledgeCheckDelayDays: DelayBounds;
 }
 
 export interface CourseRef {
