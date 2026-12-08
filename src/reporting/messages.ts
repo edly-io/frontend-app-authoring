@@ -12,6 +12,11 @@ const messages = defineMessages({
     defaultMessage: '{count, plural, one {# course} other {# courses}}',
     description: 'Row count under a stats table of courses',
   },
+  totalCurriculums: {
+    id: 'course-authoring.reporting.totalCurriculums',
+    defaultMessage: '{count, plural, one {# curriculum} other {# curriculums}}',
+    description: 'Row count under a stats table of curriculums',
+  },
   totalPaths: {
     id: 'course-authoring.reporting.totalPaths',
     defaultMessage: '{count, plural, one {# learning path} other {# learning paths}}',
@@ -285,6 +290,7 @@ const messages = defineMessages({
     description: 'Empty state when no course qualifies',
   },
   colCourse: { id: 'course-authoring.reporting.col.course', defaultMessage: 'Course', description: 'Column header' },
+  colCurriculum: { id: 'course-authoring.reporting.col.curriculum', defaultMessage: 'Curriculum', description: 'Column header naming the curriculum a retention row belongs to' },
   colLearners: { id: 'course-authoring.reporting.col.learners', defaultMessage: 'Learners', description: 'Column header' },
   colAvgPre: {
     id: 'course-authoring.reporting.col.avgPre',

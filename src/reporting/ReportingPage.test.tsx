@@ -298,7 +298,8 @@ describe('<ReportingPage />', () => {
     expect(screen.queryByText('assigned1')).not.toBeInTheDocument();
   });
   describe('the knowledge-gain tabs', () => {
-    // Both stats tables on the Courses tab count courses, so assertions name the panel they mean.
+    // The two stats tables on the Courses tab count different things - courses above, curriculums
+    // in the retention breakdown - so assertions name the panel they mean.
     const breakdownPanel = () =>
       screen.getByRole('heading', { name: 'Course breakdown' }).closest('.reporting-panel') as HTMLElement;
 
@@ -372,6 +373,20 @@ describe('<ReportingPage />', () => {
       // Learners who have not sat it yet are counted as assigned, not as a failure.
       expect(screen.getByText('4 learners sat a retention check')).toBeInTheDocument();
       expect(screen.getByText('15d · 80% · 1 attempt')).toBeInTheDocument();
+    });
+
+    it('names the retention rows after the curriculum, not the course inside it', async () => {
+      // Each row is a `kind: 'course'` curriculum wrapping one course, and the two are named
+      // separately: the table has to show the title the author gave the curriculum in Studio.
+      axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
+      render(<ReportingPage />, { path: '/reporting' });
+
+      await screen.findByRole('heading', { name: 'Retention breakdown' });
+      const panel = screen.getByRole('heading', { name: 'Retention breakdown' })
+        .closest('.reporting-panel') as HTMLElement;
+      expect(within(panel).getByRole('columnheader', { name: 'Curriculum' })).toBeInTheDocument();
+      expect(within(panel).queryByRole('columnheader', { name: 'Course' })).not.toBeInTheDocument();
+      expect(within(panel).getByText('1 curriculum')).toBeInTheDocument();
     });
 
     it('leaves the retention section out when the backend does not send it', async () => {
