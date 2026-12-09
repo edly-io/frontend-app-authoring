@@ -239,20 +239,14 @@ const messages = defineMessages({
   colAssigned: { id: 'course-authoring.reporting.col.assigned', defaultMessage: 'Assigned At', description: 'Column header' },
   colActive: { id: 'course-authoring.reporting.col.active', defaultMessage: 'Active', description: 'Column header' },
   colCoursesDone: { id: 'course-authoring.reporting.col.coursesDone', defaultMessage: 'Courses Done', description: 'Column header' },
-  colComplete: { id: 'course-authoring.reporting.col.complete', defaultMessage: 'Completed At', description: 'Column header' },
+  colComplete: { id: 'course-authoring.reporting.col.complete', defaultMessage: 'Learning Path Completed At', description: 'Column header for when the learner finished the learning path, as opposed to the courses in it' },
   colCompleteBadge: {
     id: 'course-authoring.reporting.col.completeBadge',
     defaultMessage: 'Complete Badge',
-    description: 'Column header for the curriculum Complete slot badge',
+    description: 'Column header for the curriculum Complete slot badge, shown as an awarded/not awarded status',
   },
   colRetained: { id: 'course-authoring.reporting.col.retained', defaultMessage: 'Retained At', description: 'Column header' },
-  colRetainedBadge: {
-    id: 'course-authoring.reporting.col.retainedBadge',
-    defaultMessage: 'Retained Badge',
-    description: 'Column header for the curriculum Retained slot badge',
-  },
   colKcUnlocks: { id: 'course-authoring.reporting.col.kcUnlocks', defaultMessage: 'Knowledge Check Unlocks', description: 'Column header' },
-  colKcTaken: { id: 'course-authoring.reporting.col.kcTaken', defaultMessage: 'Knowledge Check Taken', description: 'Column header' },
   colKcPassed: { id: 'course-authoring.reporting.col.kcPassed', defaultMessage: 'Knowledge Check Passed', description: 'Column header' },
   coursesChartHelp: {
     id: 'course-authoring.reporting.overview.coursesHelp',

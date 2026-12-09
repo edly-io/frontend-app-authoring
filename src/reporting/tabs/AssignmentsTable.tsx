@@ -60,22 +60,20 @@ const AssignmentsTable = ({ curriculumUuid, search, onSearch }: TableProps & { c
       Cell: ({ row }) => f.date(row.original.completeAt),
     },
     {
-      // The award date, where there is one, says more than a bare "Awarded".
+      // A status rather than the award date, matching the course table's badge column: the date it was
+      // awarded is the completion date beside it in all but edge cases, so it read as a duplicate.
       Header: intl.formatMessage(messages.colCompleteBadge),
       accessor: 'completeBadgeAwardedAt',
-      Cell: ({ row }) => (row.original.completeBadgeAwardedAt
-        ? f.date(row.original.completeBadgeAwardedAt)
-        : f.badge(row.original.completeBadgeConfigured, false)),
+      Cell: ({ row }) =>
+        f.badge(
+          row.original.completeBadgeConfigured,
+          Boolean(row.original.completeBadgeAwardedAt),
+        ),
     },
     {
       Header: intl.formatMessage(messages.colKcUnlocks),
       accessor: 'kcUnlocksAt',
       Cell: ({ row }) => f.date(row.original.kcUnlocksAt),
-    },
-    {
-      Header: intl.formatMessage(messages.colKcTaken),
-      accessor: 'kcTakenAt',
-      Cell: ({ row }) => f.date(row.original.kcTakenAt),
     },
     {
       Header: intl.formatMessage(messages.colKcPassed),
@@ -87,13 +85,6 @@ const AssignmentsTable = ({ curriculumUuid, search, onSearch }: TableProps & { c
       Header: intl.formatMessage(messages.colRetained),
       accessor: 'retainedAt',
       Cell: ({ row }) => f.date(row.original.retainedAt),
-    },
-    {
-      Header: intl.formatMessage(messages.colRetainedBadge),
-      accessor: 'retainedBadgeAwardedAt',
-      Cell: ({ row }) => (row.original.retainedBadgeAwardedAt
-        ? f.date(row.original.retainedBadgeAwardedAt)
-        : f.badge(row.original.retainedBadgeConfigured, false)),
     },
     {
       Header: intl.formatMessage(messages.colLastActivity),
