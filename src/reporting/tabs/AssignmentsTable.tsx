@@ -76,11 +76,6 @@ const AssignmentsTable = ({ curriculumUuid, search, onSearch }: TableProps & { c
       Cell: ({ row }) => f.date(row.original.kcUnlocksAt),
     },
     {
-      Header: intl.formatMessage(messages.colKcTaken),
-      accessor: 'kcTakenAt',
-      Cell: ({ row }) => f.date(row.original.kcTakenAt),
-    },
-    {
       Header: intl.formatMessage(messages.colKcPassed),
       accessor: 'kcPassed',
       Cell: ({ row }) =>
@@ -90,13 +85,6 @@ const AssignmentsTable = ({ curriculumUuid, search, onSearch }: TableProps & { c
       Header: intl.formatMessage(messages.colRetained),
       accessor: 'retainedAt',
       Cell: ({ row }) => f.date(row.original.retainedAt),
-    },
-    {
-      Header: intl.formatMessage(messages.colRetainedBadge),
-      accessor: 'retainedBadgeAwardedAt',
-      Cell: ({ row }) => (row.original.retainedBadgeAwardedAt
-        ? f.date(row.original.retainedBadgeAwardedAt)
-        : f.badge(row.original.retainedBadgeConfigured, false)),
     },
     {
       Header: intl.formatMessage(messages.colLastActivity),

@@ -246,13 +246,7 @@ const messages = defineMessages({
     description: 'Column header for the curriculum Complete slot badge, shown as an awarded/not awarded status',
   },
   colRetained: { id: 'course-authoring.reporting.col.retained', defaultMessage: 'Retained At', description: 'Column header' },
-  colRetainedBadge: {
-    id: 'course-authoring.reporting.col.retainedBadge',
-    defaultMessage: 'Retained Badge',
-    description: 'Column header for the curriculum Retained slot badge',
-  },
   colKcUnlocks: { id: 'course-authoring.reporting.col.kcUnlocks', defaultMessage: 'Knowledge Check Unlocks', description: 'Column header' },
-  colKcTaken: { id: 'course-authoring.reporting.col.kcTaken', defaultMessage: 'Knowledge Check Taken', description: 'Column header' },
   colKcPassed: { id: 'course-authoring.reporting.col.kcPassed', defaultMessage: 'Knowledge Check Passed', description: 'Column header' },
   coursesChartHelp: {
     id: 'course-authoring.reporting.overview.coursesHelp',

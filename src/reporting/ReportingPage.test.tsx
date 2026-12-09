@@ -271,23 +271,34 @@ describe('<ReportingPage />', () => {
     expect(screen.queryByText('No Badge')).not.toBeInTheDocument();
   });
 
-  it('shows curriculum slot badges, and marks an empty slot as having no badge', async () => {
-    const row = assignment();
+  it('marks an empty Complete slot as having no badge rather than as a missed milestone', async () => {
     axiosMock.onGet(getCurriculumAssignmentsUrl(curriculumUuid)).reply(200, {
       count: 1,
-      results: [{
-        ...row,
-        complete_badge_awarded_at: '2026-10-20T00:00:00Z',
-        complete_badge_configured: true,
-        // The Retained slot is empty, so it reads as "No Badge" rather than as a missed milestone.
-        retained_badge_configured: false,
-      }],
+      // No badge is linked to the Complete slot, so there is nothing for this learner to have earned.
+      results: [{ ...assignment(), complete_badge_configured: false }],
     });
     render(<ReportingPage />, { path: '/reporting' });
     await selectCurriculum();
 
     expect(await screen.findByText('assigned1')).toBeInTheDocument();
     expect(screen.getByText('No Badge', { selector: 'span.reporting-badge' })).toBeInTheDocument();
+    expect(screen.queryByText('Not Awarded')).not.toBeInTheDocument();
+  });
+
+  it('leaves out the Knowledge Check Taken and Retained Badge columns', async () => {
+    // Knowledge Check Taken carried the same timestamp as Retained At whenever both were set, and the
+    // Retained slot badge duplicated what Retained At already says.
+    axiosMock.onGet(getCurriculumAssignmentsUrl(curriculumUuid)).reply(200, {
+      count: 1,
+      results: [{ ...assignment(), kc_taken_at: '2026-10-20T00:00:00Z', retained_at: '2026-10-20T00:00:00Z' }],
+    });
+    render(<ReportingPage />, { path: '/reporting' });
+    await selectCurriculum();
+
+    expect(await screen.findByText('assigned1')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Retained At' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Knowledge Check Taken' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Retained Badge' })).not.toBeInTheDocument();
   });
 
   it('names the completion column for the learning path and shows the Complete badge as a status', async () => {
