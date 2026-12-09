@@ -290,6 +290,29 @@ describe('<ReportingPage />', () => {
     expect(screen.getByText('No Badge', { selector: 'span.reporting-badge' })).toBeInTheDocument();
   });
 
+  it('names the completion column for the learning path and shows the Complete badge as a status', async () => {
+    // The badge is awarded on completion, so showing its award date put the same date in two adjacent
+    // columns. The badge column is a status, like the course table's, and the date column says which
+    // completion it means -- the path's, not the courses inside it.
+    axiosMock.onGet(getCurriculumAssignmentsUrl(curriculumUuid)).reply(200, {
+      count: 1,
+      results: [{
+        ...assignment(),
+        complete_at: '2026-10-19T00:00:00Z',
+        complete_badge_awarded_at: '2026-10-20T00:00:00Z',
+        complete_badge_configured: true,
+      }],
+    });
+    render(<ReportingPage />, { path: '/reporting' });
+    await selectCurriculum();
+
+    expect(await screen.findByText('assigned1')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Learning Path Completed At' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Completed At' })).not.toBeInTheDocument();
+    expect(screen.getByText('Awarded', { selector: 'span.reporting-badge' })).toBeInTheDocument();
+    expect(screen.queryByText('Oct 20, 2026')).not.toBeInTheDocument();
+  });
+
   it('shows no curriculum table until one is picked', async () => {
     render(<ReportingPage />, { path: '/reporting' });
 

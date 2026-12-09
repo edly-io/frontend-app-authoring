@@ -60,12 +60,15 @@ const AssignmentsTable = ({ curriculumUuid, search, onSearch }: TableProps & { c
       Cell: ({ row }) => f.date(row.original.completeAt),
     },
     {
-      // The award date, where there is one, says more than a bare "Awarded".
+      // A status rather than the award date, matching the course table's badge column: the date it was
+      // awarded is the completion date beside it in all but edge cases, so it read as a duplicate.
       Header: intl.formatMessage(messages.colCompleteBadge),
       accessor: 'completeBadgeAwardedAt',
-      Cell: ({ row }) => (row.original.completeBadgeAwardedAt
-        ? f.date(row.original.completeBadgeAwardedAt)
-        : f.badge(row.original.completeBadgeConfigured, false)),
+      Cell: ({ row }) =>
+        f.badge(
+          row.original.completeBadgeConfigured,
+          Boolean(row.original.completeBadgeAwardedAt),
+        ),
     },
     {
       Header: intl.formatMessage(messages.colKcUnlocks),
