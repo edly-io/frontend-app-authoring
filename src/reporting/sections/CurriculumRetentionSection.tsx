@@ -11,6 +11,8 @@ import OutcomeChart from '../charts/OutcomeChart';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import type { CurriculumRetentionRow } from '../data/api';
 
+const byTitle = (row: { title: string; }) => row.title;
+
 /** Retention of the learning paths that carry a 30-day check. Same measure as the course one above. */
 const CurriculumRetentionSection = () => {
   const f = useFormatters();
@@ -77,44 +79,55 @@ const CurriculumRetentionSection = () => {
     return null;
   }
 
+  const hasChecks = data.curriculumRetention.rows.length > 0;
+
   return (
     <section className="reporting-section">
       <header className="reporting-section__header">
         <p className="reporting-section__help">{intl.formatMessage(messages.curriculumRetentionHelp)}</p>
       </header>
-      {data.curriculumRetention.rows.length === 0
-        ? <div className="reporting-panel reporting-empty">{intl.formatMessage(messages.noCurriculumRetention)}</div>
-        : (
-          <>
-            <div className="reporting-charts reporting-charts--pair reporting-charts--even">
-              <Panel title={intl.formatMessage(messages.completionChartTitle)}>
-                <OutcomeChart
-                  outcome={data.curriculumRetention.completion}
-                  scopeMessage={messages.completionScope}
-                  emptyMessage={messages.completionNoData}
-                  altMessage={messages.completionAlt}
-                  passedLabel={messages.outcomeCompleted}
-                  failedLabel={messages.outcomeInProgress}
-                />
-              </Panel>
-              <Panel title={intl.formatMessage(messages.curriculumRetentionChartTitle)}>
-                <OutcomeChart
-                  outcome={data.curriculumRetention.totals}
-                  scopeMessage={messages.retentionScope}
-                  emptyMessage={messages.retentionNoData}
-                  altMessage={messages.retentionAlt}
-                />
-              </Panel>
-            </div>
-            <Panel title={intl.formatMessage(messages.curriculumRetentionTableTitle)}>
-              <StatsTable
-                rows={data.curriculumRetention.rows}
-                columns={columns}
-                countMessage={messages.totalPaths}
+      {
+        /*
+        Completion and knowledge retention no longer cover the same paths: a learner finishes a path
+        whether or not it carries a check, so the completion chart is drawn from every learning path
+        and stays up even when not one of them has a check to be retained by. Only the retention chart
+        and the table beside it go away in that case.
+      */
+      }
+      <div className="reporting-charts reporting-charts--pair reporting-charts--even">
+        <Panel title={intl.formatMessage(messages.completionChartTitle)}>
+          <OutcomeChart
+            outcome={data.curriculumRetention.completion}
+            scopeMessage={messages.completionScope}
+            emptyMessage={messages.completionNoData}
+            altMessage={messages.completionAlt}
+            passedLabel={messages.outcomeCompleted}
+            failedLabel={messages.outcomeInProgress}
+          />
+        </Panel>
+        <Panel title={intl.formatMessage(messages.curriculumRetentionChartTitle)}>
+          {hasChecks
+            ? (
+              <OutcomeChart
+                outcome={data.curriculumRetention.totals}
+                scopeMessage={messages.retentionScope}
+                emptyMessage={messages.retentionNoData}
+                altMessage={messages.retentionAlt}
               />
-            </Panel>
-          </>
-        )}
+            )
+            : <div className="reporting-empty">{intl.formatMessage(messages.noCurriculumRetention)}</div>}
+        </Panel>
+      </div>
+      {hasChecks && (
+        <Panel title={intl.formatMessage(messages.curriculumRetentionTableTitle)}>
+          <StatsTable
+            rows={data.curriculumRetention.rows}
+            columns={columns}
+            countMessage={messages.totalPaths}
+            searchBy={byTitle}
+          />
+        </Panel>
+      )}
     </section>
   );
 };

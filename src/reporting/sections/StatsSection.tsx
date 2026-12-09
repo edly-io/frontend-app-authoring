@@ -22,6 +22,8 @@ interface StatsSectionProps<T extends object> {
   tableTitle: string;
   rows: T[];
   columns: Column<T>[];
+  /** The text a row is searched against; see `StatsTable`. */
+  searchBy: (row: T) => string;
   emptyMessage: string;
 }
 
@@ -44,6 +46,7 @@ const StatsSection = <T extends object>({
   tableTitle,
   rows,
   columns,
+  searchBy,
   emptyMessage,
 }: StatsSectionProps<T>) => {
   const intl = useIntl();
@@ -73,7 +76,12 @@ const StatsSection = <T extends object>({
             </Panel>
           </div>
           <Panel title={tableTitle}>
-            <StatsTable rows={rows} columns={columns} countMessage={messages.totalCourses} />
+            <StatsTable
+              rows={rows}
+              columns={columns}
+              countMessage={messages.totalCourses}
+              searchBy={searchBy}
+            />
           </Panel>
         </>
       )}

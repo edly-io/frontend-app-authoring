@@ -10,6 +10,8 @@ import LoadingSkeleton from '../components/LoadingSkeleton';
 import StatsSection from './StatsSection';
 import type { AssessmentSummary, CourseAssessmentRow } from '../data/api';
 
+const byDisplayName = (row: { displayName: string; }) => row.displayName;
+
 const KnowledgeGainSection = () => {
   const f = useFormatters();
   const { intl } = f;
@@ -75,6 +77,7 @@ const KnowledgeGainSection = () => {
         tableTitle={intl.formatMessage(messages.coursesTableTitle)}
         rows={data.courses.rows}
         columns={courseColumns}
+        searchBy={byDisplayName}
         emptyMessage={intl.formatMessage(messages.noQualifyingCourses)}
       />
     </div>

@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
-import { Form } from '@openedx/paragon';
 
 import { useStaffCourses } from '../data/apiHooks';
 import { getCourseEnrollmentsCsvUrl } from '../data/api';
 import messages from '../messages';
 import RequestError from '../components/RequestError';
 import CsvDownloadButton from '../components/CsvDownloadButton';
+import ReportPicker from '../components/ReportPicker';
 import KnowledgeGainSection from '../sections/KnowledgeGainSection';
 import RetentionSection from '../sections/RetentionSection';
 import EnrollmentsTable from './EnrollmentsTable';
@@ -17,6 +17,10 @@ const CoursesTab = () => {
   const [selectedCourse, setSelectedCourse] = useState('');
   // Lifted out of the table so the CSV link exports the same rows the search is showing.
   const [search, setSearch] = useState('');
+  const options = useMemo(
+    () => (courses ?? []).map(c => ({ value: c.courseId, label: c.displayName })),
+    [courses],
+  );
 
   return (
     <>
@@ -27,21 +31,17 @@ const CoursesTab = () => {
       {/* Without this the picker would just be empty, which reads as "you have no courses". */}
       {coursesFailed && <RequestError error={coursesError} />}
       <div className="reporting-selector-row">
-        <Form.Group controlId="reporting-course-select" className="reporting-selector mb-0">
-          <Form.Control
-            as="select"
-            // The placeholder option carries the visible wording; the label is for screen readers.
-            aria-label={intl.formatMessage(messages.courseSelectLabel)}
-            value={selectedCourse}
-            onChange={(e) => {
-              setSelectedCourse(e.target.value);
-              setSearch('');
-            }}
-          >
-            <option value="">{intl.formatMessage(messages.courseSelectPlaceholder)}</option>
-            {courses?.map(c => <option key={c.courseId} value={c.courseId}>{c.displayName}</option>)}
-          </Form.Control>
-        </Form.Group>
+        <ReportPicker
+          inputId="reporting-course-select"
+          options={options}
+          value={selectedCourse}
+          onChange={(courseId) => {
+            setSelectedCourse(courseId);
+            setSearch('');
+          }}
+          label={messages.courseSelectLabel}
+          placeholder={messages.courseSelectPlaceholder}
+        />
         {selectedCourse && (
           <CsvDownloadButton
             csvUrl={getCourseEnrollmentsCsvUrl(selectedCourse, search)}
