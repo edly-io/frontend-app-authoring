@@ -21,7 +21,7 @@ const RetentionSection = () => {
 
   const columns: Column<RetentionRow>[] = useMemo(() => [
     {
-      Header: intl.formatMessage(messages.colCourse),
+      Header: intl.formatMessage(messages.colCurriculum),
       accessor: 'displayName',
       Cell: ({ row }) => row.original.displayName,
     },
@@ -84,7 +84,7 @@ const RetentionSection = () => {
               </Panel>
             </div>
             <Panel title={intl.formatMessage(messages.retentionTableTitle)}>
-              <StatsTable rows={data.retention.rows} columns={columns} countMessage={messages.totalCourses} />
+              <StatsTable rows={data.retention.rows} columns={columns} countMessage={messages.totalCurriculums} />
             </Panel>
           </>
         )}
