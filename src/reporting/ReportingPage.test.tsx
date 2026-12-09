@@ -415,6 +415,29 @@ describe('<ReportingPage />', () => {
       expect(screen.getByRole('img', { name: 'Path completion: 2 finished, 2 still working.' })).toBeInTheDocument();
     });
 
+    it('still charts path completion when not one path carries a check', async () => {
+      // Completion and retention cover different sets of paths now: a learner finishes a path whether
+      // or not it has a check, so the completion figures must not disappear with the retention ones.
+      axiosMock.onGet(getAssessmentStatsUrl()).reply(200, {
+        ...populated,
+        curriculum_retention: {
+          totals: { counted: 0, ...outcome() },
+          completion: { counted: 3, ...outcome({ attempted: 9, passed: 5, failed: 4, pass_rate_pct: 55.6 }) },
+          rows: [],
+        },
+      });
+      render(<ReportingPage />, { path: '/reporting' });
+      await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
+
+      expect(await screen.findByRole('heading', { name: 'Path completion' })).toBeInTheDocument();
+      expect(screen.getByText('9 learners on a learning path')).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: 'Path completion: 5 finished, 4 still working.' }))
+        .toBeInTheDocument();
+      // The retention half says why it is empty, and takes its table with it.
+      expect(screen.getByText(/no retention to report/i)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Retention by learning path' })).not.toBeInTheDocument();
+    });
+
     it('charts the platform-wide comparison, not a column per course', async () => {
       axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
       render(<ReportingPage />, { path: '/reporting' });
