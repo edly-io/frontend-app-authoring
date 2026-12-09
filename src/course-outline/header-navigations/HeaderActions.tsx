@@ -54,7 +54,7 @@ const HeaderActions = ({
   };
 
   return (
-    <Stack direction="horizontal" gap={3}>
+    <Stack direction="horizontal" gap={3} className="flex-wrap justify-content-end">
       <OverlayTrigger
         placement="bottom"
         overlay={

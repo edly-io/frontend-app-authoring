@@ -9,6 +9,13 @@
 @import "./xblock-status/XBlockStatus";
 @import "./drag-helper/SortableItem";
 
+// SubHeader keeps its actions from shrinking; the outline has enough buttons to
+// overflow the viewport, so let them shrink and wrap instead (UBER-549).
+.course-outline-container .sub-header-actions {
+  flex-shrink: 1 !important; // beats the .flex-shrink-0 utility
+  min-width: 0;
+}
+
 .border-dashed {
   border: dashed;
 }
