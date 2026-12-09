@@ -136,6 +136,15 @@ describe('<CreateOrRerunCourseForm />', () => {
     expect(screen.getByRole('button', { name: messages.rerunCreateButton.defaultMessage })).toBeInTheDocument();
   });
 
+  it.each([true, false])(
+    'tells the author a course badge is created (isCreateNewCourse=%s)',
+    async (isCreateNewCourse) => {
+      render(<RootWrapper {...props} isCreateNewCourse={isCreateNewCourse} />);
+      await mockStore();
+      expect(screen.getByText(messages.defaultBadgeNotice.defaultMessage)).toBeInTheDocument();
+    },
+  );
+
   it('should call handleOnClickCancel if button cancel clicked', async () => {
     render(<RootWrapper {...props} />);
     await mockStore();

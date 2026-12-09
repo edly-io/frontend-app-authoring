@@ -66,6 +66,9 @@ export const useBadges = () =>
     // Badges are often created in another tab while a curriculum form is open; pick them up on return.
     // 'always', not true: the app's QueryClient keeps data fresh for an hour, and true skips fresh data.
     refetchOnWindowFocus: 'always',
+    // The server also creates badges on its own (a default course badge for every new or rerun course), which no
+    // mutation here can invalidate; refetch whenever a page using the list opens. Cached data shows meanwhile.
+    refetchOnMount: 'always',
   });
 
 /** Typeahead: first page only; no request for a blank term. */

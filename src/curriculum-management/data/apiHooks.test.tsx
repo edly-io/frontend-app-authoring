@@ -161,6 +161,19 @@ describe('curriculum-management apiHooks', () => {
     focusManager.setFocused(undefined);
   });
 
+  it('useBadges refetches on mount even while its data is fresh (server-created default course badges)', async () => {
+    const { axiosMock, queryClient } = initializeMocks();
+    queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, staleTime: 60 * 60_000 } });
+    axiosMock.onGet(apiUrls.badgesPage(1)).reply(200, page(rawBadges));
+    const fetches = () => axiosMock.history.get.filter((r) => r.url === apiUrls.badgesPage(1)).length;
+    const first = renderHook(() => useBadges(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(first.result.current.data).toHaveLength(4));
+    first.unmount();
+    expect(fetches()).toBe(1);
+    renderHook(() => useBadges(), { wrapper: makeWrapper() });
+    await waitFor(() => expect(fetches()).toBe(2));
+  });
+
   it('a failed badge delete does not refetch the lists', async () => {
     const { axiosMock, queryClient } = initializeMocks();
     const spy = jest.spyOn(queryClient, 'invalidateQueries');

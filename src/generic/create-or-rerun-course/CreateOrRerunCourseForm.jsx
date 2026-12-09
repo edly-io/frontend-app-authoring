@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 import {
+  Alert,
   Form,
   Button,
   Dropdown,
@@ -267,6 +268,9 @@ const CreateOrRerunCourseForm = ({
             )}
           </Form.Group>
         ))}
+        <Alert variant="info" icon={InfoIcon}>
+          {intl.formatMessage(messages.defaultBadgeNotice)}
+        </Alert>
         <ActionRow className="justify-content-start">
           <Button
             variant="outline-primary"
