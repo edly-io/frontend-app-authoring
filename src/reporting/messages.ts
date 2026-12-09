@@ -49,8 +49,8 @@ const messages = defineMessages({
   },
   curriculumRetentionHelp: {
     id: 'course-authoring.reporting.curriculumRetention.help',
-    defaultMessage: 'A learning path can carry a 30-day check: a knowledge retention course that opens a set number of days after the learner completes the path, scored on its problem grades. Only paths set up with one are listed.',
-    description: 'Explains what the learning-path knowledge retention section measures',
+    defaultMessage: 'Path completion covers every learning path. A path can also carry a 30-day check: a knowledge retention course that opens a set number of days after the learner completes the path, scored on its problem grades. Only paths set up with one are counted in the knowledge retention figures and listed in the table.',
+    description: 'Explains what the learning-path knowledge retention section measures, and that completion covers more paths than retention does',
   },
   curriculumRetentionChartTitle: {
     id: 'course-authoring.reporting.curriculumRetention.chartTitle',
