@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import type { MessageDescriptor } from 'react-intl';
 import { DataTable, Pagination, SearchField } from '@openedx/paragon';
@@ -38,11 +38,15 @@ const StatsTable = <T extends object>({ rows, columns, countMessage, searchBy }:
     [matching, current],
   );
 
-  const onSearch = (value: string) => {
+  // Stable on purpose. Paragon's SearchField keeps `onChange` in the dependencies of the effect that
+  // reports a change, so a new identity each render would re-fire it on every render -- and with it
+  // the `setPage(1)` below, which would pin the table to its first page and strand every row after
+  // the tenth.
+  const onSearch = useCallback((value: string) => {
     setSearch(value);
     // Page 3 of the old result set is rarely page 3 of the new one.
     setPage(1);
-  };
+  }, []);
 
   return (
     <>

@@ -18,7 +18,7 @@ const CoursesTab = () => {
   // Lifted out of the table so the CSV link exports the same rows the search is showing.
   const [search, setSearch] = useState('');
   const options = useMemo(
-    () => (courses ?? []).map(c => ({ id: c.courseId, label: c.displayName })),
+    () => (courses ?? []).map(c => ({ value: c.courseId, label: c.displayName })),
     [courses],
   );
 
@@ -32,14 +32,13 @@ const CoursesTab = () => {
       {coursesFailed && <RequestError error={coursesError} />}
       <div className="reporting-selector-row">
         <ReportPicker
-          controlId="reporting-course-select"
+          inputId="reporting-course-select"
           options={options}
           value={selectedCourse}
           onChange={(courseId) => {
             setSelectedCourse(courseId);
             setSearch('');
           }}
-          // The placeholder carries the visible wording; the label is for screen readers.
           label={messages.courseSelectLabel}
           placeholder={messages.courseSelectPlaceholder}
         />

@@ -16,7 +16,7 @@ const CurriculumsTab = () => {
   const [selectedCurriculum, setSelectedCurriculum] = useState('');
   const [search, setSearch] = useState('');
   const options = useMemo(
-    () => (curriculums ?? []).map(c => ({ id: c.uuid, label: c.title })),
+    () => (curriculums ?? []).map(c => ({ value: c.uuid, label: c.title })),
     [curriculums],
   );
 
@@ -39,7 +39,7 @@ const CurriculumsTab = () => {
       <h3 className="reporting-section-title">{intl.formatMessage(messages.curriculumProgressHeading)}</h3>
       <div className="reporting-selector-row">
         <ReportPicker
-          controlId="reporting-curriculum-select"
+          inputId="reporting-curriculum-select"
           options={options}
           value={selectedCurriculum}
           onChange={(uuid) => {

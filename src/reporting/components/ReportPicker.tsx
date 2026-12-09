@@ -1,23 +1,48 @@
-import { useMemo, useState } from 'react';
+import type { ComponentType } from 'react';
 import { useIntl } from '@edx/frontend-platform/i18n';
 import type { MessageDescriptor } from 'react-intl';
-import { Form } from '@openedx/paragon';
+import Select from 'react-select';
+
+import messages from '../messages';
 
 export interface PickerOption {
-  id: string;
+  value: string;
   label: string;
 }
+
+/** The react-select props this component uses. */
+interface PlainSelectProps {
+  inputId: string;
+  'aria-label': string;
+  options: PickerOption[];
+  value: PickerOption | null;
+  onChange: (picked: PickerOption | null) => void;
+  placeholder: string;
+  noOptionsMessage: () => string;
+  isClearable: boolean;
+  menuPlacement: 'auto';
+  maxMenuHeight: number;
+  className: string;
+  classNamePrefix: string;
+}
+
+// The content tags drawer augments react-select's Props with its own required fields (a global
+// augmentation, see ContentTagsCollapsible.d.ts), which would otherwise be demanded here too.
+const PlainSelect = Select as unknown as ComponentType<PlainSelectProps>;
 
 /**
  * The picker that chooses which course or learning path the report below it is drawn for.
  *
  * A combobox rather than a native `<select>`: these lists run to hundreds of entries, and a native
  * dropdown is drawn by the browser, which gives it the full window height on a long list and offers
- * no way to search it. Paragon's own dropdown is a real list in the page, capped and scrollable, and
- * it narrows as the reader types.
+ * no way to search it. This one is a list in the page, capped and scrollable, that narrows as you
+ * type. Built on react-select, which the app already uses for content tags and curriculum editing.
+ *
+ * It is keyed on the course id or path uuid throughout, never on the title: two courses can share a
+ * display name, and picking the second has to mean something different from picking the first.
  */
-const ReportPicker = ({ controlId, options, value, onChange, label, placeholder }: {
-  controlId: string;
+const ReportPicker = ({ inputId, options, value, onChange, label, placeholder }: {
+  inputId: string;
   options: PickerOption[];
   /** The id of the chosen option, or '' for none. */
   value: string;
@@ -26,43 +51,29 @@ const ReportPicker = ({ controlId, options, value, onChange, label, placeholder 
   placeholder: MessageDescriptor;
 }) => {
   const intl = useIntl();
-  const selected = useMemo(() => options.find(option => option.id === value), [options, value]);
-  // Half-typed text is left in the box when focus goes elsewhere, which would then disagree with the
-  // report underneath it. The combobox only re-reads its value when that value changes identity, so
-  // leaving the box bumps this counter to send the same choice back in and put its name on screen.
-  const [resyncs, setResyncs] = useState(0);
-  // For the same reason this cannot be a fresh object every render: that would re-run the combobox's
-  // effect constantly and overwrite whatever is being typed.
-  const current = useMemo(
-    () => (selected
-      ? { userProvidedText: selected.label, selectionValue: selected.label, selectionId: selected.id }
-      : null),
-    // `resyncs` belongs here precisely because it is unused: it is what gives a new identity.
-    [selected, resyncs],
-  );
+  const selected = options.find(option => option.value === value) ?? null;
 
   return (
-    <Form.Group controlId={controlId} className="reporting-selector mb-0">
-      <Form.Autosuggest
+    <div className="reporting-selector">
+      <PlainSelect
+        inputId={inputId}
+        // The placeholder carries the visible wording; the label is for screen readers.
         aria-label={intl.formatMessage(label)}
+        options={options}
+        value={selected}
+        onChange={picked => onChange(picked?.value ?? '')}
         placeholder={intl.formatMessage(placeholder)}
-        value={current}
-        onBlur={() => setResyncs(n => n + 1)}
-        onChange={(next: { userProvidedText: string; selectionId: string; }) => {
-          // Half-typed text reports no selection: the report only changes when a row is picked, or
-          // when the box is emptied, which takes the report away again.
-          if (next.selectionId) {
-            onChange(next.selectionId);
-          } else if (!next.userProvidedText) {
-            onChange('');
-          }
-        }}
-      >
-        {options.map(option => (
-          <Form.AutosuggestOption key={option.id} id={option.id}>{option.label}</Form.AutosuggestOption>
-        ))}
-      </Form.Autosuggest>
-    </Form.Group>
+        noOptionsMessage={() => intl.formatMessage(messages.emptyStatsSearch)}
+        // Clearing is how a reader gets back to "no report at all", which the native select did with
+        // its own placeholder option.
+        isClearable
+        menuPlacement="auto"
+        // The whole point of leaving the native dropdown behind: a hundred courses stay on one screen.
+        maxMenuHeight={320}
+        className="reporting-picker"
+        classNamePrefix="reporting-picker"
+      />
+    </div>
   );
 };
 

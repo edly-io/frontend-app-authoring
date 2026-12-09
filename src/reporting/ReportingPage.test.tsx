@@ -193,7 +193,7 @@ describe('<ReportingPage />', () => {
     // The page heading carries the subtitle alongside the title.
     expect(await screen.findByRole('heading', { name: /Reporting/ })).toBeInTheDocument();
     await openCoursesTab();
-    expect(screen.getByPlaceholderText('Select a course')).toBeInTheDocument();
+    expect(screen.getByText('Select a course')).toBeInTheDocument();
     expect(screen.queryByText('learner1')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Download CSV/ })).not.toBeInTheDocument();
   });
@@ -321,15 +321,39 @@ describe('<ReportingPage />', () => {
     await userEvent.type(box, 'Uber 2');
     await userEvent.tab();
 
-    expect(box).toHaveValue('Uber 101');
+    expect(box).toHaveValue('');
+    expect(screen.getByText('Uber 101')).toBeInTheDocument();
     expect(screen.getByText('learner1')).toBeInTheDocument();
+  });
+
+  it('tells two courses of the same name apart, because the picker goes by id', async () => {
+    // Display names are not unique in Open edX. A picker keyed on the title would quietly leave the
+    // first course's report on screen when the reader asked for the second.
+    axiosMock.onGet(getStaffCoursesUrl()).reply(200, [
+      { course_id: courseId, display_name: 'Driver Safety' },
+      { course_id: otherCourseId, display_name: 'Driver Safety' },
+    ]);
+    axiosMock.onGet(getCourseEnrollmentsUrl(courseId)).reply(200, { count: 1, results: [enrollment(1)] });
+    axiosMock.onGet(getCourseEnrollmentsUrl(otherCourseId)).reply(200, { count: 1, results: [enrollment(2)] });
+    render(<ReportingPage />, { path: '/reporting' });
+    await openCoursesTab();
+
+    const box = await screen.findByLabelText('Course');
+    await waitFor(async () => {
+      await userEvent.type(box, 'Driver');
+      expect(screen.queryAllByRole('option')).toHaveLength(2);
+    });
+    await userEvent.click(screen.getAllByRole('option')[1]);
+
+    expect(await screen.findByText('learner2')).toBeInTheDocument();
+    expect(screen.queryByText('learner1')).not.toBeInTheDocument();
   });
 
   it('shows no learning path table until one is picked', async () => {
     render(<ReportingPage />, { path: '/reporting' });
 
     await openCurriculumsTab();
-    expect(await screen.findByPlaceholderText('Select a learning path')).toBeInTheDocument();
+    expect(await screen.findByText('Select a learning path')).toBeInTheDocument();
     expect(screen.queryByText('assigned1')).not.toBeInTheDocument();
   });
   describe('the knowledge-gain tabs', () => {
@@ -397,6 +421,27 @@ describe('<ReportingPage />', () => {
       // The scope lives in each chart's own caption.
       expect(screen.getByText('2 courses, 8 course enrollments')).toBeInTheDocument();
       expect(screen.getByText('6 learners sat the Final check')).toBeInTheDocument();
+    });
+
+    it('pages through a stats table that is longer than one page', async () => {
+      // The search box and the pager share this component: an unstable handler identity once made
+      // the search reset the page on every render, which stranded every row after the tenth.
+      const many = Array.from({ length: 12 }, (_, i) => ({
+        ...populated.courses.rows[0],
+        course_id: `course-v1:Uber+C${i}+2026`,
+        display_name: `Course ${String(i + 1).padStart(2, '0')}`,
+      }));
+      axiosMock.onGet(getAssessmentStatsUrl())
+        .reply(200, { ...populated, courses: { ...populated.courses, rows: many } });
+      render(<ReportingPage />, { path: '/reporting' });
+      await screen.findByRole('heading', { name: 'Course breakdown' });
+      expect(within(breakdownPanel()).getByText('Course 01')).toBeInTheDocument();
+      expect(within(breakdownPanel()).queryByText('Course 11')).not.toBeInTheDocument();
+
+      await userEvent.click(within(breakdownPanel()).getByRole('button', { name: /next/i }));
+
+      expect(within(breakdownPanel()).getByText('Course 11')).toBeInTheDocument();
+      expect(within(breakdownPanel()).queryByText('Course 01')).not.toBeInTheDocument();
     });
 
     it('searches a stats table down to the rows whose name matches', async () => {

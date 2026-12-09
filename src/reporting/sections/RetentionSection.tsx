@@ -9,6 +9,8 @@ import StatsTable from '../components/StatsTable';
 import OutcomeChart from '../charts/OutcomeChart';
 import type { RetentionRow } from '../data/api';
 
+const byDisplayName = (row: { displayName: string; }) => row.displayName;
+
 /**
  * Retention of the single courses that carry a retention check. A separate query result from the same
  * endpoint as the knowledge gain above, so the loading and error states belong to that section; this one
@@ -88,7 +90,7 @@ const RetentionSection = () => {
                 rows={data.retention.rows}
                 columns={columns}
                 countMessage={messages.totalPaths}
-                searchBy={row => row.displayName}
+                searchBy={byDisplayName}
               />
             </Panel>
           </>

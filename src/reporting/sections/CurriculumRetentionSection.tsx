@@ -11,6 +11,8 @@ import OutcomeChart from '../charts/OutcomeChart';
 import LoadingSkeleton from '../components/LoadingSkeleton';
 import type { CurriculumRetentionRow } from '../data/api';
 
+const byTitle = (row: { title: string; }) => row.title;
+
 /** Retention of the learning paths that carry a 30-day check. Same measure as the course one above. */
 const CurriculumRetentionSection = () => {
   const f = useFormatters();
@@ -111,7 +113,7 @@ const CurriculumRetentionSection = () => {
                 rows={data.curriculumRetention.rows}
                 columns={columns}
                 countMessage={messages.totalPaths}
-                searchBy={row => row.title}
+                searchBy={byTitle}
               />
             </Panel>
           </>
