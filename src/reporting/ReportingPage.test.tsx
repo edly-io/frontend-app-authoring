@@ -95,17 +95,37 @@ const openCoursesTab = async () => {
   await userEvent.click(await screen.findByRole('tab', { name: 'Courses' }));
 };
 
+/**
+ * Pick an entry out of one of the comboboxes. Typing re-filters the list against whatever options
+ * the box holds right now, so the retry also waits out the request that fills it; a click would
+ * toggle the dropdown shut instead of retrying.
+ */
+const findOption = async (label: string, typed: string, name: string) => {
+  const box = await screen.findByLabelText(label);
+  await waitFor(async () => {
+    await userEvent.clear(box);
+    await userEvent.type(box, typed);
+    expect(screen.queryByRole('option', { name })).toBeInTheDocument();
+  });
+};
+
+const pick = async (label: string, name: string) => {
+  await findOption(label, name, name);
+  await userEvent.click(screen.getByRole('option', { name }));
+};
+
+const openCurriculumsTab = async () => {
+  await userEvent.click(await screen.findByRole('tab', { name: 'Learning Paths' }));
+};
+
 const selectCourse = async () => {
   await openCoursesTab();
-  // Wait for the staff-course list to arrive before the option can be picked.
-  await screen.findByRole('option', { name: 'Uber 101' });
-  await userEvent.selectOptions(screen.getByLabelText('Course'), courseId);
+  await pick('Course', 'Uber 101');
 };
 
 const selectCurriculum = async () => {
-  await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
-  await screen.findByRole('option', { name: 'Onboarding' });
-  await userEvent.selectOptions(screen.getByLabelText('Curriculum'), curriculumUuid);
+  await openCurriculumsTab();
+  await pick('Learning Path', 'Onboarding');
 };
 
 describe('<ReportingPage />', () => {
@@ -158,10 +178,10 @@ describe('<ReportingPage />', () => {
   });
 
   it('tells course staff why the curriculum picker is empty', async () => {
-    // Curriculums are global-staff only, so this 403s for course staff every time.
+    // Learning paths are global-staff only, so this 403s for course staff every time.
     axiosMock.onGet(getAllCurriculumsUrl()).reply(403);
     render(<ReportingPage />, { path: '/reporting' });
-    await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
+    await openCurriculumsTab();
 
     expect(await screen.findByText(/global staff/i)).toBeInTheDocument();
   });
@@ -173,7 +193,7 @@ describe('<ReportingPage />', () => {
     // The page heading carries the subtitle alongside the title.
     expect(await screen.findByRole('heading', { name: /Reporting/ })).toBeInTheDocument();
     await openCoursesTab();
-    expect(screen.getByRole('option', { name: 'Select a course' })).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Select a course')).toBeInTheDocument();
     expect(screen.queryByText('learner1')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Download CSV/ })).not.toBeInTheDocument();
   });
@@ -290,11 +310,26 @@ describe('<ReportingPage />', () => {
     expect(screen.getByText('No Badge', { selector: 'span.reporting-badge' })).toBeInTheDocument();
   });
 
-  it('shows no curriculum table until one is picked', async () => {
+  it('puts the chosen name back in the picker when a half-typed one is abandoned', async () => {
+    // Otherwise the box reads "Uber 2" while the table below it is still Uber 101's.
+    axiosMock.onGet(getCourseEnrollmentsUrl(courseId)).reply(200, { count: 1, results: [enrollment(1)] });
+    render(<ReportingPage />, { path: '/reporting' });
+    await selectCourse();
+    await screen.findByText('learner1');
+
+    const box = screen.getByLabelText('Course');
+    await userEvent.type(box, 'Uber 2');
+    await userEvent.tab();
+
+    expect(box).toHaveValue('Uber 101');
+    expect(screen.getByText('learner1')).toBeInTheDocument();
+  });
+
+  it('shows no learning path table until one is picked', async () => {
     render(<ReportingPage />, { path: '/reporting' });
 
-    await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
-    expect(await screen.findByRole('option', { name: 'Select a curriculum' })).toBeInTheDocument();
+    await openCurriculumsTab();
+    expect(await screen.findByPlaceholderText('Select a learning path')).toBeInTheDocument();
     expect(screen.queryByText('assigned1')).not.toBeInTheDocument();
   });
   describe('the knowledge-gain tabs', () => {
@@ -364,14 +399,49 @@ describe('<ReportingPage />', () => {
       expect(screen.getByText('6 learners sat the Final check')).toBeInTheDocument();
     });
 
+    it('searches a stats table down to the rows whose name matches', async () => {
+      // Every row is already in hand, so the filter is local and the count below the table follows it.
+      axiosMock.onGet(getAssessmentStatsUrl()).reply(200, {
+        ...populated,
+        courses: {
+          ...populated.courses,
+          rows: [
+            populated.courses.rows[0],
+            { ...populated.courses.rows[0], course_id: otherCourseId, display_name: 'Safety 202' },
+          ],
+        },
+      });
+      render(<ReportingPage />, { path: '/reporting' });
+      await screen.findByRole('heading', { name: 'Course breakdown' });
+      expect(within(breakdownPanel()).getByText('2 courses')).toBeInTheDocument();
+
+      // Case-insensitive and on part of the name: a reader scanning for a course types what they remember.
+      await userEvent.type(within(breakdownPanel()).getByRole('searchbox'), 'safety');
+
+      expect(within(breakdownPanel()).getByText('Safety 202')).toBeInTheDocument();
+      expect(within(breakdownPanel()).queryByText('Uber 101')).not.toBeInTheDocument();
+      expect(within(breakdownPanel()).getByText('1 course')).toBeInTheDocument();
+    });
+
+    it('says so when a stats table search matches nothing, rather than showing an empty table', async () => {
+      axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
+      render(<ReportingPage />, { path: '/reporting' });
+      await screen.findByRole('heading', { name: 'Course breakdown' });
+
+      await userEvent.type(within(breakdownPanel()).getByRole('searchbox'), 'nothing by this name');
+
+      expect(within(breakdownPanel()).getByText('Nothing matches your search.')).toBeInTheDocument();
+      expect(within(breakdownPanel()).queryByRole('columnheader')).not.toBeInTheDocument();
+    });
+
     it('reports retention of a single course beside the knowledge gain', async () => {
       axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
       render(<ReportingPage />, { path: '/reporting' });
 
-      expect(await screen.findByRole('heading', { name: 'Retention outcomes' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Retention breakdown' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Knowledge retention outcomes' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Knowledge retention breakdown' })).toBeInTheDocument();
       // Learners who have not sat it yet are counted as assigned, not as a failure.
-      expect(screen.getByText('4 learners sat a retention check')).toBeInTheDocument();
+      expect(screen.getByText('4 learners sat a knowledge retention check')).toBeInTheDocument();
       expect(screen.getByText('15d · 80% · 1 attempt')).toBeInTheDocument();
     });
 
@@ -381,12 +451,12 @@ describe('<ReportingPage />', () => {
       axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
       render(<ReportingPage />, { path: '/reporting' });
 
-      await screen.findByRole('heading', { name: 'Retention breakdown' });
-      const panel = screen.getByRole('heading', { name: 'Retention breakdown' })
+      await screen.findByRole('heading', { name: 'Knowledge retention breakdown' });
+      const panel = screen.getByRole('heading', { name: 'Knowledge retention breakdown' })
         .closest('.reporting-panel') as HTMLElement;
-      expect(within(panel).getByRole('columnheader', { name: 'Curriculum' })).toBeInTheDocument();
+      expect(within(panel).getByRole('columnheader', { name: 'Learning Path' })).toBeInTheDocument();
       expect(within(panel).queryByRole('columnheader', { name: 'Course' })).not.toBeInTheDocument();
-      expect(within(panel).getByText('1 curriculum')).toBeInTheDocument();
+      expect(within(panel).getByText('1 learning path')).toBeInTheDocument();
     });
 
     it('leaves the retention section out when the backend does not send it', async () => {
@@ -395,15 +465,15 @@ describe('<ReportingPage />', () => {
       render(<ReportingPage />, { path: '/reporting' });
 
       expect(await screen.findByRole('heading', { name: 'Course breakdown' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Retention outcomes' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Knowledge retention outcomes' })).not.toBeInTheDocument();
     });
 
     it('reports learning-path retention on the Curriculums tab', async () => {
       axiosMock.onGet(getAssessmentStatsUrl()).reply(200, populated);
       render(<ReportingPage />, { path: '/reporting' });
-      await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
+      await openCurriculumsTab();
 
-      expect(await screen.findByRole('heading', { name: 'Retention by learning path' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'Knowledge retention by learning path' })).toBeInTheDocument();
       // The path is also an option in the picker below, so look in the retention table specifically.
       expect(within(screen.getByRole('table')).getByText('Onboarding')).toBeInTheDocument();
       expect(screen.getByText('30d · 80% · 2 attempts')).toBeInTheDocument();
@@ -507,7 +577,7 @@ describe('<ReportingPage />', () => {
     it('reports a failed request on the Curriculums tab too, which has nothing else to report it', async () => {
       axiosMock.onGet(getAssessmentStatsUrl()).reply(400);
       render(<ReportingPage />, { path: '/reporting' });
-      await userEvent.click(await screen.findByRole('tab', { name: 'Curriculums' }));
+      await openCurriculumsTab();
 
       // Returning nothing here would read as "no learning paths have a check" rather than a failure.
       expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded|try again/i);
@@ -520,7 +590,9 @@ describe('<ReportingPage />', () => {
       render(<ReportingPage />, { path: '/reporting' });
       await openCoursesTab();
 
-      expect(await screen.findByRole('option', { name: 'Uber 101' })).toBeInTheDocument();
+      // Far enough to prove the list arrived, but short of choosing a course: picking one would
+      // fire the enrollments request, and its own failure is not what this test is about.
+      await findOption('Course', 'Uber 10', 'Uber 101');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
@@ -598,7 +670,7 @@ describe('<ReportingPage />', () => {
       await userEvent.click(await screen.findByRole('button', { name: /Download CSV/ }));
       expect(await screen.findByRole('alert')).toHaveTextContent(/could not be downloaded|try again/i);
 
-      await userEvent.selectOptions(screen.getByLabelText('Course'), otherCourseId);
+      await pick('Course', 'Uber 202');
 
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });

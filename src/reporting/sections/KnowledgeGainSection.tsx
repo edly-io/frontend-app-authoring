@@ -75,6 +75,7 @@ const KnowledgeGainSection = () => {
         tableTitle={intl.formatMessage(messages.coursesTableTitle)}
         rows={data.courses.rows}
         columns={courseColumns}
+        searchBy={row => row.displayName}
         emptyMessage={intl.formatMessage(messages.noQualifyingCourses)}
       />
     </div>

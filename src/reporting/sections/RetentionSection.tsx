@@ -84,7 +84,12 @@ const RetentionSection = () => {
               </Panel>
             </div>
             <Panel title={intl.formatMessage(messages.retentionTableTitle)}>
-              <StatsTable rows={data.retention.rows} columns={columns} countMessage={messages.totalCurriculums} />
+              <StatsTable
+                rows={data.retention.rows}
+                columns={columns}
+                countMessage={messages.totalPaths}
+                searchBy={row => row.displayName}
+              />
             </Panel>
           </>
         )}

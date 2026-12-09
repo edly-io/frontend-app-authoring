@@ -111,6 +111,7 @@ const CurriculumRetentionSection = () => {
                 rows={data.curriculumRetention.rows}
                 columns={columns}
                 countMessage={messages.totalPaths}
+                searchBy={row => row.title}
               />
             </Panel>
           </>
