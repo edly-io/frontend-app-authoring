@@ -122,6 +122,12 @@ const messages = defineMessages({
     id: 'course-authoring.create-or-rerun-course.total-length-error.error',
     defaultMessage: `The combined length of the organization, course number and course run fields cannot be more than ${MAX_TOTAL_LENGTH} characters.`,
   },
+  defaultBadgeNotice: {
+    id: 'course-authoring.create-or-rerun-course.default-badge.notice',
+    defaultMessage: 'A course badge titled after this course will be created automatically. '
+      + 'You can change its title, description and image under Badges.',
+    description: 'Note on the new course and rerun forms: creating the course also creates its course badge.',
+  },
   alertErrorExistsAriaLabelledBy: {
     id: 'course-authoring.create-or-rerun-course.error.already-exists.labelledBy',
     defaultMessage: 'alert-already-exists-title',
