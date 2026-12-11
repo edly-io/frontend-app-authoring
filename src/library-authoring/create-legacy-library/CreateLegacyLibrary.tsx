@@ -68,11 +68,15 @@ export const CreateLegacyLibrary = ({
     studioHomeData: {
       allowedOrganizationsForLibraries,
       allowToCreateNewOrg,
+      canCreateOrganizations,
     },
   } = useStudioHome();
 
+  // Someone who may create content in any organization chooses among all of them, also where new
+  // organizations can't be made from Studio (ORGANIZATIONS_AUTOCREATE off): they are then added in
+  // Django admin, and the field only selects. Everyone else gets the organizations they were given.
   const organizations = (
-    allowToCreateNewOrg
+    allowToCreateNewOrg || canCreateOrganizations
       ? allOrganizations
       : allowedOrganizationsForLibraries
   ) || [];

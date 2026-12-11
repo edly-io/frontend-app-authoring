@@ -30,6 +30,11 @@ const messages = defineMessages({
     id: 'course-authoring.create-or-rerun-course.org.no-options',
     defaultMessage: 'No options',
   },
+  courseOrgSelect: {
+    id: 'course-authoring.create-or-rerun-course.org.select',
+    defaultMessage: 'Select an organization',
+    description: 'Label of the organization dropdown of the create course form while no organization is selected',
+  },
   courseOrgCreateHelpText: {
     id: 'course-authoring.create-or-rerun-course.create.org.help-text',
     defaultMessage: 'The name of the organization sponsoring the course. {strong} This cannot be changed, but you can set a different display name in advanced settings later.',

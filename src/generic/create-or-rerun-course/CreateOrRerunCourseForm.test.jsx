@@ -20,7 +20,7 @@ import { RequestStatus } from '../../data/constants';
 import initializeStore from '../../store';
 import { executeThunk } from '../../utils';
 import { updateCreateOrRerunCourseQuery } from '../data/thunks';
-import { getCreateOrRerunCourseUrl } from '../data/api';
+import { getCreateOrRerunCourseUrl, getOrganizationsUrl } from '../data/api';
 import messages from './messages';
 import { CreateOrRerunCourseForm } from '.';
 import { initialState } from './factories/mockApiResponses';
@@ -92,7 +92,7 @@ describe('<CreateOrRerunCourseForm />', () => {
     expect(screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage)).toBeInTheDocument();
 
     expect(screen.getByText(messages.courseOrgLabel.defaultMessage)).toBeInTheDocument();
-    expect(screen.getByText(messages.courseOrgNoOptions.defaultMessage)).toBeInTheDocument();
+    expect(screen.getByText(messages.courseOrgSelect.defaultMessage)).toBeInTheDocument();
 
     expect(screen.getByText(messages.courseNumberLabel.defaultMessage)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage)).toBeInTheDocument();
@@ -161,7 +161,7 @@ describe('<CreateOrRerunCourseForm />', () => {
       await mockStore();
       const url = '/course/courseId';
       const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
+      const orgInput = screen.getByText(messages.courseOrgSelect.defaultMessage);
       const numberInput = screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
       const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
       const createBtn = screen.getByRole('button', { name: messages.createButton.defaultMessage });
@@ -183,7 +183,7 @@ describe('<CreateOrRerunCourseForm />', () => {
       const url = '/course/';
       const destinationCourseKey = 'courseKey';
       const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
+      const orgInput = screen.getByText(messages.courseOrgSelect.defaultMessage);
       const numberInput = screen.getByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
       const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
       const createBtn = screen.getByRole('button', { name: messages.createButton.defaultMessage });
@@ -206,7 +206,7 @@ describe('<CreateOrRerunCourseForm />', () => {
       const url = '/course/';
       const destinationCourseKey = 'courseKey';
       const displayNameInput = screen.getByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-      const orgInput = screen.getByText(messages.courseOrgNoOptions.defaultMessage);
+      const orgInput = screen.getByText(messages.courseOrgSelect.defaultMessage);
       const runInput = screen.getByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
       const rerunBtn = screen.getByRole('button', { name: messages.rerunCreateButton.defaultMessage });
       await axiosMock.onPost(getCreateOrRerunCourseUrl()).reply(200, { url, destinationCourseKey });
@@ -328,7 +328,7 @@ describe('<CreateOrRerunCourseForm />', () => {
     await mockStore();
     const createBtn = await screen.findByRole('button', { name: messages.createButton.defaultMessage });
     const displayNameInput = await screen.findByPlaceholderText(messages.courseDisplayNamePlaceholder.defaultMessage);
-    const orgInput = await screen.findByText(messages.courseOrgNoOptions.defaultMessage);
+    const orgInput = await screen.findByText(messages.courseOrgSelect.defaultMessage);
     const numberInput = await screen.findByPlaceholderText(messages.courseNumberPlaceholder.defaultMessage);
     const runInput = await screen.findByPlaceholderText(messages.courseRunPlaceholder.defaultMessage);
 
@@ -338,6 +338,60 @@ describe('<CreateOrRerunCourseForm />', () => {
     fireEvent.change(runInput, { target: { value: 'number with invalid (=) symbol' } });
 
     expect(createBtn).toBeDisabled();
+  });
+
+  it('offers only the listed organizations when new ones cannot be created', async () => {
+    const user = userEvent.setup();
+    render(<RootWrapper {...props} />);
+    await mockStore();
+
+    // A dropdown, with no text box to type an organization into.
+    expect(screen.queryByPlaceholderText(messages.courseOrgPlaceholder.defaultMessage)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: messages.courseOrgSelect.defaultMessage }));
+    studioHomeMock.allowedOrganizations.forEach((org) => {
+      expect(screen.getByRole('button', { name: org })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'org' }));
+    expect(screen.queryByRole('button', { name: messages.courseOrgSelect.defaultMessage })).not.toBeInTheDocument();
+    expect(document.getElementById('org-dropdown')).toHaveTextContent('org');
+  });
+
+  it('lists every organization for someone who may create courses in any of them', async () => {
+    const user = userEvent.setup();
+    store = initializeStore({
+      ...initialState,
+      generic: { ...initialState.generic, organizations: ['Uber', 'UberTest'] },
+      studioHome: {
+        ...initialState.studioHome,
+        studioHomeData: { ...studioHomeMock, canCreateOrganizations: true },
+      },
+    });
+    axiosMock.onGet(getOrganizationsUrl()).reply(200, ['Uber', 'UberTest']);
+    render(<RootWrapper {...props} />);
+
+    expect(screen.queryByPlaceholderText(messages.courseOrgPlaceholder.defaultMessage)).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: messages.courseOrgSelect.defaultMessage }));
+    ['Uber', 'UberTest'].forEach((org) => {
+      expect(screen.getByRole('button', { name: org })).toBeInTheDocument();
+    });
+    studioHomeMock.allowedOrganizations.forEach((org) => {
+      expect(screen.queryByRole('button', { name: org })).not.toBeInTheDocument();
+    });
+  });
+
+  it('says there are no options when no organization can be selected', async () => {
+    store = initializeStore({
+      ...initialState,
+      studioHome: {
+        ...initialState.studioHome,
+        studioHomeData: { ...studioHomeMock, allowedOrganizations: [] },
+      },
+    });
+    render(<RootWrapper {...props} />);
+
+    expect(await screen.findByRole('button', { name: messages.courseOrgNoOptions.defaultMessage })).toBeInTheDocument();
+    expect(screen.queryByText(messages.courseOrgSelect.defaultMessage)).not.toBeInTheDocument();
   });
 
   it('shows typeahead dropdown with allowed to create org permissions', async () => {

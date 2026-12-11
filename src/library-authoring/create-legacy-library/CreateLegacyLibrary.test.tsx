@@ -117,6 +117,45 @@ describe('<CreateLegacyLibrary />', () => {
     expect(await screen.findByText('Required field.')).toBeInTheDocument();
   });
 
+  test('lists every org, but accepts no new one, for someone who may create in any org', async () => {
+    const user = userEvent.setup();
+    // New organizations can't be made from Studio (they are added in Django admin), and this user,
+    // staff for example, may create content in any of the existing ones.
+    axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
+      ...studioHomeMock,
+      canCreateOrganizations: true,
+    });
+    axiosMock.onPost(getContentLibraryV1CreateApiUrl()).reply(200, {
+      id: 'library-id',
+      url: '/library/library-id',
+    });
+
+    render(<CreateLegacyLibrary />);
+
+    const titleInput = await screen.findByRole('textbox', { name: /library name/i });
+    await user.click(titleInput);
+    await user.type(titleInput, 'Test Library Name');
+
+    const orgOptions = screen.getByTestId('autosuggest-iconbutton');
+    await user.click(orgOptions);
+    ['org1', 'org2', 'org3', 'org4', 'org5'].forEach((org) => expect(screen.getByText(org)).toBeInTheDocument());
+
+    const orgInput = await screen.findByRole('combobox', { name: /organization/i });
+    await user.click(orgInput);
+    await user.type(orgInput, 'NewOrg');
+    await user.tab();
+
+    const slugInput = await screen.findByRole('textbox', { name: /library id/i });
+    await user.click(slugInput);
+    await user.type(slugInput, 'test_library_slug');
+
+    await user.click(await screen.findByRole('button', { name: /create/i }));
+    await waitFor(() => {
+      expect(axiosMock.history.post.length).toBe(0);
+    });
+    expect(await screen.findByText('Required field.')).toBeInTheDocument();
+  });
+
   test('can create new org if allowed', async () => {
     const user = userEvent.setup();
     axiosMock.onGet(getStudioHomeApiUrl()).reply(200, {
