@@ -100,11 +100,15 @@ const BadgeCard = ({
     } catch (error) {
       closeDelete();
       const response = (error as AxiosError<{ award_count?: number; }>).response;
-      setDeleteError(
-        response?.status === 409
-          ? intl.formatMessage(messages.deleteBadgeAwardedError, { count: response.data?.award_count ?? 0 })
-          : intl.formatMessage(messages.genericError),
-      );
+      let message = intl.formatMessage(messages.genericError);
+      if (response?.status === 409) {
+        // The 409 carries award_count only when learners earned the badge; otherwise it is a linked course badge.
+        const awardCount = response.data?.award_count;
+        message = awardCount === undefined
+          ? intl.formatMessage(messages.deleteBadgeCourseLinkedError)
+          : intl.formatMessage(messages.deleteBadgeAwardedError, { count: awardCount });
+      }
+      setDeleteError(message);
     }
   };
 
