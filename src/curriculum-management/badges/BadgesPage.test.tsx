@@ -159,6 +159,24 @@ describe('<BadgesPage />', () => {
     expect(await screen.findByText('1 learner has earned this badge, so it can\'t be deleted.')).toBeInTheDocument();
   });
 
+  it('explains a 409 when the badge is still linked to a course', async () => {
+    const { axiosMock } = initializeMocks();
+    axiosMock.onGet(apiUrls.badgesPage(1)).reply(200, page(rawBadges));
+    axiosMock.onDelete(apiUrls.badge(rawBadges[3].uuid)).reply(409, {
+      detail: 'This course badge is linked to its course and can\'t be deleted. Edit it instead.',
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('4 badges');
+    await user.click(within(cardFor('Holiday rush ready')).getByRole('button', { name: 'Delete Holiday rush ready' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(
+      await screen.findByText(
+        'This badge is linked to a course, so it can\'t be deleted. Edit the badge instead.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('an unlinked curriculum badge gets the plain confirmation', async () => {
     const { axiosMock } = initializeMocks();
     axiosMock.onGet(apiUrls.badgesPage(1)).reply(200, page(rawBadges));
