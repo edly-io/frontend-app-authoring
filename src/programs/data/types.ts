@@ -45,7 +45,7 @@ export interface Program {
   vatRate?: string | null;
   /** Tax name from the API (e.g. "VAT"), "" when none. */
   vatLabel?: string;
-  /** False when the program is paid and the user is not a superadmin: only they enroll learners into it. */
+  /** False for a paid or subscription program when the user is not a superadmin: only they enroll learners into it. */
   canEnrollLearners?: boolean;
 }
 
@@ -93,6 +93,10 @@ export interface Learner {
   status?: 'enrolled' | 'invited';
   inviteId?: number;
   courseFailures?: string[];
+  /** When the learner's live subscription ends, null without one. Only the platform user search returns it. */
+  subscriptionEndsAt?: string | null;
+  /** Already in the program asked about. Returned by the user search to superadmins only. */
+  isProgramEnrolled?: boolean;
 }
 
 export interface PaginatedLearners {

@@ -104,7 +104,7 @@ export const useAddCourseToProgram = () => {
 };
 
 export const useLearners = (params: GetLearnersParams = {}, enabled = true) => useQuery({
-  queryKey: ['learners', params.page ?? 1, params.search ?? ''],
+  queryKey: ['learners', params.page ?? 1, params.search ?? '', params.program ?? ''],
   queryFn: () => getPlatformUsers({ role: 'learner', ...params }),
   placeholderData: keepPreviousData,
   staleTime: 0,
