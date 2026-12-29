@@ -31,10 +31,12 @@ interface Props {
   onClose: () => void;
   programId: string;
   isPaid: boolean;
+  /** Only learners with an active subscription are enrolled. The others are listed with the reason. */
+  isSubscriptionProgram?: boolean;
 }
 
 const BulkEnrollModal: React.FC<Props> = ({
-  isOpen, onClose, programId, isPaid,
+  isOpen, onClose, programId, isPaid, isSubscriptionProgram = false,
 }) => {
   const intl = useIntl();
   const [emails, setEmails] = useState('');
@@ -98,24 +100,30 @@ const BulkEnrollModal: React.FC<Props> = ({
               {fieldErrors.emails && <Form.Control.Feedback type="invalid">{fieldErrors.emails}</Form.Control.Feedback>}
               <Form.Text>{intl.formatMessage(messages.help)}</Form.Text>
             </Form.Group>
-            <Form.Group controlId="program-bulk-reason">
-              <Form.Label>{intl.formatMessage(messages.reason)}</Form.Label>
-              <Form.Control
-                value={reason}
-                isInvalid={!!fieldErrors.reason}
-                aria-invalid={!!fieldErrors.reason}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
-              />
-              {fieldErrors.reason && <Form.Control.Feedback type="invalid">{fieldErrors.reason}</Form.Control.Feedback>}
-            </Form.Group>
-            <div className="mb-2">
-              <Form.Checkbox
-                checked={autoEnroll}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAutoEnroll(e.target.checked)}
-              >
-                {intl.formatMessage(messages.autoEnroll)}
-              </Form.Checkbox>
-            </div>
+            {/* A subscription program writes no order and stores no invite, so neither field has a use there. */}
+            {!isSubscriptionProgram && (
+              <>
+                <Form.Group controlId="program-bulk-reason">
+                  <Form.Label>{intl.formatMessage(messages.reason)}</Form.Label>
+                  <Form.Control
+                    value={reason}
+                    isInvalid={!!fieldErrors.reason}
+                    aria-invalid={!!fieldErrors.reason}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
+                  />
+                  {fieldErrors.reason && <Form.Control.Feedback type="invalid">{fieldErrors.reason}</Form.Control.Feedback>}
+                </Form.Group>
+                <div className="mb-2">
+                  <Form.Checkbox
+                    checked={autoEnroll}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setAutoEnroll(e.target.checked)}
+                  >
+                    {intl.formatMessage(messages.autoEnroll)}
+                  </Form.Checkbox>
+                </div>
+              </>
+            )}
+            {/* Kept for subscription programs too: learners enrolled here can still be emailed. */}
             <div>
               <Form.Checkbox
                 checked={notify}
@@ -130,7 +138,7 @@ const BulkEnrollModal: React.FC<Props> = ({
           <>
             <p>{intl.formatMessage(messages.enrolled, { count: result.enrolled.length })}</p>
             <p>{intl.formatMessage(messages.already, { count: result.already_enrolled.length })}</p>
-            <p>{intl.formatMessage(messages.invited, { count: result.invited.length })}</p>
+            {!isSubscriptionProgram && <p>{intl.formatMessage(messages.invited, { count: result.invited.length })}</p>}
             {result.invited.length > 0 && !autoEnroll && <p>{intl.formatMessage(messages.pendingWithoutAutoEnroll)}</p>}
             {result.invited.length > 0 && !notify && <p>{intl.formatMessage(messages.pendingWithoutNotification)}</p>}
             {result.failed.map((failure) => <p key={failure.email}>{failure.email}: {failure.reason}</p>)}

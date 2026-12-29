@@ -231,6 +231,8 @@ export const addCourseToProgram = async (programId: string, courseId: string): P
 export interface GetLearnersParams {
   page?: number;
   search?: string;
+  /** Ask which users are already in this program. */
+  program?: string;
 }
 
 // Shared mapping from UserSerializer response ({id, username, email, first_name, last_name})
@@ -240,6 +242,8 @@ const toUser = (d: any): Learner => ({
   username: d.username,
   email: d.email,
   name: [d.first_name, d.last_name].filter(Boolean).join(' ') || d.username,
+  subscriptionEndsAt: d.subscription_ends_at ?? null,
+  isProgramEnrolled: d.is_program_enrolled === true,
 });
 
 // ── Platform users — GET /rwaq/api/programs/users/?role=instructor|learner ─────
@@ -255,6 +259,7 @@ export const getPlatformUsers = async (
         page: params.page ?? 1,
         page_size: pageSize,
         ...(params.search ? { search: params.search } : {}),
+        ...(params.program ? { program: params.program } : {}),
       },
     },
   );

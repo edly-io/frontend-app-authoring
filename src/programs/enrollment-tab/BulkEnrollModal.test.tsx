@@ -18,4 +18,13 @@ describe('BulkEnrollModal', () => {
     expect(autoEnroll.closest('div[class="mb-2"]')).not.toBe(notify.closest('div'));
     expect(autoEnroll.closest('div[class="mb-2"]')?.contains(notify)).toBe(false);
   });
+
+  it('hides the reason and auto enroll for a subscription program', () => {
+    render(
+      <BulkEnrollModal isOpen onClose={jest.fn()} programId="program-v1:org+type+run" isPaid={false} isSubscriptionProgram />,
+    );
+    expect(screen.queryByLabelText('Reason (optional)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Auto enroll people when they register with this email address')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Notify by email')).toBeInTheDocument();
+  });
 });
