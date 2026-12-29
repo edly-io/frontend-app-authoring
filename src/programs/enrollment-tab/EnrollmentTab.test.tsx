@@ -80,15 +80,42 @@ describe('<EnrollmentTab />', () => {
     expect(screen.getByText(/Only Rwaq admins can enroll learners/i)).toBeInTheDocument();
   });
 
-  it('disables "Enroll Learner" for a subscription program, even for a superadmin, and says why', async () => {
+  it('lets a superadmin enroll into a subscription program, and lists refused learners with the reason', async () => {
+    mockBulkEnroll.mockResolvedValue({
+      enrolled: [],
+      already_enrolled: [],
+      invited: [],
+      notification_failures: [],
+      failed: [{ email: 'omar@example.com', code: 'no_subscription', reason: 'This learner has no active subscription.' }],
+      course_failures: [],
+    });
     render(<EnrollmentTab programId={programId} canEnroll isSubscriptionProgram />);
+    expect(screen.getByRole('button', { name: /Enroll Learner/i })).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByRole('button', { name: 'Bulk enroll' }));
+    expect(screen.queryByLabelText('Reason (optional)')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Email addresses'), { target: { value: 'omar@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enroll learners' }));
+    expect(await screen.findByText('omar@example.com: This learner has no active subscription.')).toBeInTheDocument();
+  });
+
+  it('opens the learner search without a reason for a subscription program', () => {
+    render(<EnrollmentTab programId={programId} canEnroll isSubscriptionProgram />);
+    fireEvent.click(screen.getByRole('button', { name: /Enroll Learner/i }));
+    expect(screen.getByText('Enroll Learner in Program')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Reason (optional)')).not.toBeInTheDocument();
+  });
+
+  it('disables both buttons of a subscription program for course team and org admins, and says why', async () => {
+    render(<EnrollmentTab programId={programId} canEnroll={false} isSubscriptionProgram />);
+    expect(screen.getByRole('button', { name: 'Bulk enroll' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByText(/This is a paid program/i)).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: /Enroll Learner/i });
     expect(button).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(button);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.mouseOver(button);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'Learners join this program through their Rwaq subscription.',
+      'Only a superadmin can enroll learners into a subscription program.',
     );
   });
 

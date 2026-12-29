@@ -8,9 +8,11 @@ import {
   Button,
   Form,
   ModalDialog,
+  OverlayTrigger,
   Pagination,
   SearchField,
   Spinner,
+  Tooltip,
 } from '@openedx/paragon';
 import { defineMessages, useIntl } from '@edx/frontend-platform/i18n';
 import { useLearners, useEnrollLearner } from '../data/apiHooks';
@@ -33,6 +35,10 @@ const messages = defineMessages({
     id: 'programs.enrollment.modal.reason-help',
     defaultMessage: 'For a paid program, kept with the learner\'s enrollment record.',
   },
+  noSubscription: {
+    id: 'programs.enrollment.modal.no-subscription',
+    defaultMessage: 'This learner has no active subscription. Grant them one from the Rwaq admin panel first.',
+  },
 });
 
 interface AddLearnerModalProps {
@@ -40,10 +46,12 @@ interface AddLearnerModalProps {
   onClose: () => void;
   programId: string;
   alreadyEnrolledIds: string[];
+  /** Only learners with an active subscription can be enrolled, and no reason is kept. */
+  isSubscriptionProgram?: boolean;
 }
 
 const AddLearnerModal: React.FC<AddLearnerModalProps> = ({
-  isOpen, onClose, programId, alreadyEnrolledIds,
+  isOpen, onClose, programId, alreadyEnrolledIds, isSubscriptionProgram = false,
 }) => {
   const intl = useIntl();
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,7 +61,9 @@ const AddLearnerModal: React.FC<AddLearnerModalProps> = ({
   const [reason, setReason] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, isFetching } = useLearners({ page: currentPage, search: searchQuery }, isOpen);
+  const { data, isLoading, isFetching } = useLearners({
+    page: currentPage, search: searchQuery, ...(isSubscriptionProgram ? { program: programId } : {}),
+  }, isOpen);
   const { mutateAsync: enrollLearner } = useEnrollLearner();
 
   useEffect(() => {
@@ -105,14 +115,16 @@ const AddLearnerModal: React.FC<AddLearnerModalProps> = ({
           value={searchQuery}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
         />
-        <Form.Group controlId="program-enroll-reason" className="mt-3 mb-0">
-          <Form.Label className="small">{intl.formatMessage(messages.reasonLabel)}</Form.Label>
-          <Form.Control
-            value={reason}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
-          />
-          <Form.Text>{intl.formatMessage(messages.reasonHelp)}</Form.Text>
-        </Form.Group>
+        {!isSubscriptionProgram && (
+          <Form.Group controlId="program-enroll-reason" className="mt-3 mb-0">
+            <Form.Label className="small">{intl.formatMessage(messages.reasonLabel)}</Form.Label>
+            <Form.Control
+              value={reason}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setReason(e.target.value)}
+            />
+            <Form.Text>{intl.formatMessage(messages.reasonHelp)}</Form.Text>
+          </Form.Group>
+        )}
       </ModalDialog.Header>
 
       <ModalDialog.Body>
@@ -132,30 +144,49 @@ const AddLearnerModal: React.FC<AddLearnerModalProps> = ({
         <div ref={listRef} />
         <div style={{ opacity: isFetching && !isLoading ? 0.4 : 1, transition: 'opacity 0.15s' }}>
           {!isLoading && data?.results.map((learner) => {
-            const isEnrolled = alreadyEnrolledIds.includes(learner.id);
+            const isEnrolled = alreadyEnrolledIds.includes(learner.id) || !!learner.isProgramEnrolled;
             const isEnrolling = enrollingId === learner.id;
+            const hasNoSubscription = isSubscriptionProgram && !isEnrolled && !learner.subscriptionEndsAt;
+            let action = (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => handleEnroll(learner.username)}
+                disabled={isEnrolling || !!enrollingId}
+              >
+                {isEnrolling ? intl.formatMessage(messages.enrollingBtn) : intl.formatMessage(messages.enrollBtn)}
+              </Button>
+            );
+            if (isEnrolled) {
+              action = <Badge variant="success">{intl.formatMessage(messages.enrolledBadge)}</Badge>;
+            } else if (hasNoSubscription) {
+              // Only marked disabled, so that the tooltip still shows on hover and focus.
+              action = (
+                <OverlayTrigger
+                  placement="top"
+                  overlay={(
+                    <Tooltip id={`no-subscription-${learner.id}`}>
+                      {intl.formatMessage(messages.noSubscription)}
+                    </Tooltip>
+                  )}
+                >
+                  <Button variant="primary" size="sm" className="disabled" aria-disabled="true">
+                    {intl.formatMessage(messages.enrollBtn)}
+                  </Button>
+                </OverlayTrigger>
+              );
+            }
             return (
               <div
                 key={learner.id}
                 className="d-flex justify-content-between align-items-center py-3"
                 style={{ borderBottom: '1px solid #dee2e6' }}
               >
-                <div>
+                <div style={{ opacity: hasNoSubscription ? 0.5 : 1 }}>
                   <p className="mb-1 font-weight-bold">{learner.name}</p>
                   <p className="mb-0 small text-muted">{learner.email}</p>
                 </div>
-                {isEnrolled ? (
-                  <Badge variant="success">{intl.formatMessage(messages.enrolledBadge)}</Badge>
-                ) : (
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => handleEnroll(learner.username)}
-                    disabled={isEnrolling || !!enrollingId}
-                  >
-                    {isEnrolling ? intl.formatMessage(messages.enrollingBtn) : intl.formatMessage(messages.enrollBtn)}
-                  </Button>
-                )}
+                {action}
               </div>
             );
           })}
