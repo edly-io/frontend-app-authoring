@@ -113,4 +113,52 @@ describe('<AddLearnerModal />', () => {
       false,
     );
   });
+
+  describe('for a subscription program', () => {
+    const subscribed = mockLearner({ subscriptionEndsAt: '2027-01-01T00:00:00Z' });
+    const unsubscribed = mockLearner({ id: 'omar', username: 'omar', name: 'Omar Ali' });
+
+    const renderLearners = (learners, props = {}) => {
+      mockUseLearners.mockReturnValue({
+        data: mockPaginatedLearners(learners), isLoading: false, isFetching: false,
+      });
+      render(<AddLearnerModal {...defaultProps} isSubscriptionProgram {...props} />);
+    };
+
+    it('enrolls a learner with an active subscription, with no reason field', async () => {
+      renderLearners([subscribed]);
+      expect(screen.queryByLabelText(/Reason/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Enroll$/i }));
+      await waitFor(() => expect(mockEnrollMutate).toHaveBeenCalledWith(
+        expect.objectContaining({ username: 'student.alice' }),
+      ));
+    });
+
+    it('greys out a learner without one and says where to grant it', async () => {
+      mockEnrollMutate.mockClear();
+      renderLearners([unsubscribed]);
+      const button = screen.getByRole('button', { name: /^Enroll$/i });
+      expect(button).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(button);
+      expect(mockEnrollMutate).not.toHaveBeenCalled();
+      fireEvent.mouseOver(button);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'This learner has no active subscription. Grant them one from the Rwaq admin panel first.',
+      );
+      expect(screen.queryByRole('button', { name: /Grant/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Grant/i })).not.toBeInTheDocument();
+    });
+
+    it('says a learner from another page of the program is enrolled', () => {
+      renderLearners([{ ...unsubscribed, isProgramEnrolled: true }]);
+      expect(screen.getByText('Enrolled')).toBeInTheDocument();
+      expect(mockUseLearners).toHaveBeenCalledWith(expect.objectContaining({ program: 'prog-key-1' }), true);
+    });
+
+    it('still says an enrolled learner is enrolled after their subscription ended', () => {
+      renderLearners([unsubscribed], { alreadyEnrolledIds: ['omar'] });
+      expect(screen.getByText('Enrolled')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Enroll$/i })).not.toBeInTheDocument();
+    });
+  });
 });

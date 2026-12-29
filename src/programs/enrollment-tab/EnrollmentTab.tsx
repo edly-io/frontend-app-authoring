@@ -42,15 +42,15 @@ const messages = defineMessages({
   },
   subscriptionEnrollNote: {
     id: 'programs.enrollment.subscription-note',
-    defaultMessage: 'Learners join this program through their Rwaq subscription.',
+    defaultMessage: 'Only a superadmin can enroll learners into a subscription program.',
   },
 });
 
 interface EnrollmentTabProps {
   programId: string;
-  /** False for a paid program when the user is not a superadmin. */
+  /** False for a paid or subscription program when the user is not a superadmin. */
   canEnroll?: boolean;
-  /** True when the program's pricing category is is_part_of_subscription. Nobody enrolls learners into it here. */
+  /** True when the program's pricing category is is_part_of_subscription. It takes only subscribed learners. */
   isSubscriptionProgram?: boolean;
   isPaid?: boolean;
 }
@@ -107,7 +107,7 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({
           <h3 className="mb-1">{intl.formatMessage(messages.sectionTitle)}</h3>
           <p className="text-muted small mb-0">{intl.formatMessage(messages.sectionSubtitle)}</p>
         </div>
-        {isSubscriptionProgram && (
+        {isSubscriptionProgram && !canEnroll && (
           // Disabled but kept, so it can say why: a disabled button takes no hover or focus,
           // so it is only marked disabled and ignores clicks.
           <OverlayTrigger
@@ -130,7 +130,7 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({
             </Button>
           </OverlayTrigger>
         )}
-        {!isSubscriptionProgram && (canEnroll ? (
+        {canEnroll && (
           <Button
             variant="outline-primary"
             iconBefore={Add}
@@ -139,17 +139,18 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({
           >
             {intl.formatMessage(messages.enrollLearnerBtn)}
           </Button>
-        ) : (
+        )}
+        {!isSubscriptionProgram && !canEnroll && (
           <p className="text-muted small mb-0">{intl.formatMessage(messages.paidEnrollAdminOnly)}</p>
-        ))}
+        )}
       </div>
 
-      {!isSubscriptionProgram && canEnroll && (
+      {canEnroll && (
         <Button variant="outline-primary" size="sm" className="mb-3" onClick={openBulk}>
           {intl.formatMessage(messages.bulkEnrollBtn)}
         </Button>
       )}
-      {isSubscriptionProgram && (
+      {isSubscriptionProgram && !canEnroll && (
         <OverlayTrigger
           placement="top"
           overlay={<Tooltip id="subscription-bulk-tooltip">{intl.formatMessage(messages.subscriptionEnrollNote)}</Tooltip>}
@@ -225,6 +226,10 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({
                 <Badge variant="light">{intl.formatMessage(learner.status === 'invited' ? messages.invited : messages.enrolled)}</Badge>
               </Stack>
             </div>
+            {/*
+              A subscription program creates no invites, but can hold one sent while it was still
+              free. canEnroll lets a superadmin cancel that leftover invite.
+            */}
             {learner.status === 'invited' && learner.inviteId !== undefined && canEnroll && (
               <Button
                 variant="outline-primary"
@@ -265,8 +270,15 @@ const EnrollmentTab: React.FC<EnrollmentTabProps> = ({
         onClose={closeModal}
         programId={programId}
         alreadyEnrolledIds={enrolledIds}
+        isSubscriptionProgram={isSubscriptionProgram}
       />
-      <BulkEnrollModal isOpen={isBulkOpen} onClose={closeBulk} programId={programId} isPaid={isPaid} />
+      <BulkEnrollModal
+        isOpen={isBulkOpen}
+        onClose={closeBulk}
+        programId={programId}
+        isPaid={isPaid}
+        isSubscriptionProgram={isSubscriptionProgram}
+      />
     </div>
   );
 };
