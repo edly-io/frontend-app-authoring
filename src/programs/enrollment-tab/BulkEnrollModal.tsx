@@ -47,7 +47,7 @@ const BulkEnrollModal: React.FC<Props> = ({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<ProgramBulkEnrollResult | null>(null);
   const mutation = useBulkEnrollProgram();
-  const addressCount = new Set(emails.toLowerCase().split(/[,;\s]+/).filter(Boolean)).size;
+  const addressCount = new Set(emails.toLowerCase().split(/[,;،؛\s]+/).filter(Boolean)).size;
 
   const close = () => {
     setEmails(''); setReason(''); setAutoEnroll(false); setNotify(false); setError(''); setFieldErrors({}); setResult(null); onClose();

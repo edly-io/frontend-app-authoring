@@ -367,7 +367,7 @@ export const bulkEnrollProgram = async (...args: [string, string, string, boolea
   );
   // Only map indices to addresses when JavaScript and Python parsing agree.
   const addresses = /^[\x20-\x7e\t\r\n]*$/.test(emails)
-    ? [...new Set(emails.toLowerCase().split(/[,;\s]+/).filter(Boolean))] : [];
+    ? [...new Set(emails.toLowerCase().split(/[,;،؛\s]+/).filter(Boolean))] : [];
   const addressFor = (index: number) => addresses[index] ?? `#${index + 1}`;
   const result = data as Omit<ProgramBulkEnrollResult, 'failed' | 'course_failures' | 'notification_failures'> & {
     failed: { index: number; email?: string; reason: string }[];
